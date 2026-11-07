@@ -1,0 +1,22 @@
+{
+  "schemaVersion": 1,
+  "id": "apiyutu-com-50b694fc",
+  "name": "apiyutu.com（XML）",
+  "kind": "cms",
+  "version": "1.0.0",
+  "apiLevel": 2,
+  "minAppVersion": 1,
+  "lastUpdate": 1793980800000,
+  "deprecated": false,
+  "defaultEnabled": false,
+  "tags": [],
+  "cms": {
+    "baseUrl": "https://apiyutu.com/api.php/provide/vod/at/xml",
+    "listAc": "list",
+    "detailAc": "detail",
+    "format": "xml"
+  },
+  "resolver": {
+    "type": "direct"
+  }
+}

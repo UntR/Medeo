@@ -5,6 +5,7 @@ import com.squareup.moshi.Moshi
 import java.util.concurrent.ConcurrentHashMap
 import javax.inject.Inject
 import javax.inject.Singleton
+import okhttp3.HttpUrl.Companion.toHttpUrl
 import okhttp3.OkHttpClient
 import retrofit2.Retrofit
 import retrofit2.converter.moshi.MoshiConverterFactory
@@ -19,13 +20,10 @@ class VodClientFactory @Inject constructor(
 
     fun get(source: VodSource): VodApi = cache.getOrPut("${source.id}|${source.baseUrl}") {
         Retrofit.Builder()
-            .baseUrl(source.baseUrl.normalizedBaseUrl())
+            .baseUrl(source.baseUrl.toHttpUrl().resolve("/")!!)
             .client(client)
             .addConverterFactory(MoshiConverterFactory.create(moshi).asLenient())
             .build()
             .create(VodApi::class.java)
     }
 }
-
-private fun String.normalizedBaseUrl(): String =
-    if (endsWith("/")) this else "$this/"

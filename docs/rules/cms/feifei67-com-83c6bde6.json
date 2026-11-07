@@ -1,0 +1,22 @@
+{
+  "schemaVersion": 1,
+  "id": "feifei67-com-83c6bde6",
+  "name": "菲菲资源（HTTP）",
+  "kind": "cms",
+  "version": "1.0.0",
+  "apiLevel": 1,
+  "minAppVersion": 1,
+  "lastUpdate": 1793980800000,
+  "deprecated": false,
+  "defaultEnabled": false,
+  "tags": [],
+  "cms": {
+    "baseUrl": "http://www.feifei67.com/api.php/provide/vod",
+    "listAc": "list",
+    "detailAc": "detail",
+    "format": "json"
+  },
+  "resolver": {
+    "type": "direct"
+  }
+}

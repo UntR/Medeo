@@ -4,13 +4,9 @@ import android.content.Context
 import android.content.Intent
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxHeight
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
@@ -25,11 +21,12 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.surfaceColorAtElevation
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -38,7 +35,6 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.media3.common.util.UnstableApi
 import androidx.core.content.FileProvider
-import com.untr.medeo.BuildConfig
 import com.untr.medeo.data.api.VodSource
 import com.untr.medeo.data.diagnostics.DiagnosticLogStatus
 import com.untr.medeo.data.local.AppSettings
@@ -47,9 +43,7 @@ import com.untr.medeo.data.local.SettingsStore
 import com.untr.medeo.data.local.SourceHealthRecord
 import com.untr.medeo.data.local.SourceHealthStatus
 import com.untr.medeo.data.repo.CacheUsage
-import com.untr.medeo.ui.adaptive.AdaptiveWidthBox
 import com.untr.medeo.ui.adaptive.MedeoWindowClass
-import com.untr.medeo.ui.adaptive.rememberMedeoWindowClass
 import com.untr.medeo.ui.components.LoadingState
 import java.io.File
 import java.text.SimpleDateFormat
@@ -59,370 +53,137 @@ import kotlin.math.roundToInt
 
 @androidx.annotation.OptIn(UnstableApi::class)
 @Composable
-fun SettingsScreen(
-    modifier: Modifier = Modifier,
-    windowClass: MedeoWindowClass = rememberMedeoWindowClass(),
+internal fun SettingsOptionsScreen(
+    category: SettingsCategory,
+    windowClass: MedeoWindowClass,
+    onBack: () -> Unit,
     viewModel: SettingsViewModel = hiltViewModel()
 ) {
     val state = viewModel.uiState
     val settings = state.settings
-
-    if (state.loading || settings == null) {
-        LoadingState("正在加载设置", modifier)
-        return
-    }
-
-    if (windowClass == MedeoWindowClass.Expanded) {
-        TabletSettingsContent(
-            state = state,
-            settings = settings,
-            viewModel = viewModel,
-            windowClass = windowClass,
-            modifier = modifier
-        )
-    } else {
-        PhoneSettingsContent(
-            state = state,
-            settings = settings,
-            viewModel = viewModel,
-            windowClass = windowClass,
-            modifier = modifier
-        )
-    }
-}
-
-@androidx.annotation.OptIn(UnstableApi::class)
-@Composable
-private fun PhoneSettingsContent(
-    state: SettingsUiState,
-    settings: AppSettings,
-    viewModel: SettingsViewModel,
-    windowClass: MedeoWindowClass,
-    modifier: Modifier = Modifier
-) {
-    Box(
-        modifier = modifier
-            .fillMaxSize()
-            .background(MaterialTheme.colorScheme.background)
-    ) {
-        AdaptiveWidthBox(
-            windowClass = windowClass,
-            modifier = Modifier.fillMaxSize()
-        ) {
-            SettingsList(
-                state = state,
-                settings = settings,
-                viewModel = viewModel,
-                modifier = Modifier.fillMaxSize()
-            )
-        }
-    }
-}
-
-@androidx.annotation.OptIn(UnstableApi::class)
-@Composable
-private fun TabletSettingsContent(
-    state: SettingsUiState,
-    settings: AppSettings,
-    viewModel: SettingsViewModel,
-    windowClass: MedeoWindowClass,
-    modifier: Modifier = Modifier
-) {
     val context = LocalContext.current
-    Box(
-        modifier = modifier
-            .fillMaxSize()
-            .background(MaterialTheme.colorScheme.background)
-    ) {
-        AdaptiveWidthBox(
-            windowClass = windowClass,
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(horizontal = 24.dp, vertical = 16.dp)
-        ) {
-            Column(modifier = Modifier.fillMaxSize()) {
-                SettingsTitle()
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .weight(1f),
-                    horizontalArrangement = Arrangement.spacedBy(18.dp)
-                ) {
-                    LazyColumn(
-                        modifier = Modifier
-                            .weight(1f)
-                            .fillMaxHeight(),
-                        contentPadding = PaddingValues(bottom = 24.dp),
-                        verticalArrangement = Arrangement.spacedBy(14.dp)
-                    ) {
-                        item {
-                            SettingSwitchRow(
-                                title = "夜间模式",
-                                subtitle = if (settings.themeMode == AppThemeMode.NIGHT) {
-                                    "Tokyo Night"
-                                } else {
-                                    "Daylight"
-                                },
-                                checked = settings.themeMode == AppThemeMode.NIGHT,
-                                onCheckedChange = { enabled ->
-                                    viewModel.setThemeMode(if (enabled) AppThemeMode.NIGHT else AppThemeMode.DAY)
-                                }
-                            )
-                        }
-
-                        item {
-                            SettingSwitchRow(
-                                title = "仅 Wi-Fi 自动播放",
-                                subtitle = if (settings.wifiOnlyPlay) "已开启" else "已关闭",
-                                checked = settings.wifiOnlyPlay,
-                                onCheckedChange = viewModel::setWifiOnlyPlay
-                            )
-                        }
-
-                        item {
-                            DiagnosticLogCard(
-                                status = state.diagnosticLogStatus,
-                                message = state.diagnosticMessage,
-                                onEnabledChange = viewModel::setDiagnosticLogging,
-                                onExport = {
-                                    viewModel.exportDiagnosticLog(context::shareDiagnosticLog)
-                                },
-                                onClear = viewModel::clearDiagnosticLog
-                            )
-                        }
-
-                        item {
-                            CacheCard(
-                                settings = settings,
-                                usage = state.cacheUsage,
-                                clearing = state.clearingCache,
-                                message = state.message,
-                                onMediaCacheMbChange = viewModel::setMediaCacheMb,
-                                onImageCacheMbChange = viewModel::setImageCacheMb,
-                                onClear = viewModel::clearCache
-                            )
-                        }
-
-                        item {
-                            AboutCard()
-                        }
-
-                        if (SHOW_REMOTE_SOURCE_SETTINGS) {
-                            item {
-                                SourceManifestSettings(
-                                    url = state.sourceManifestUrlDraft,
-                                    updatedAt = settings.remoteSourceManifestUpdatedAt,
-                                    refreshing = state.refreshingSources,
-                                    onUrlChange = viewModel::setSourceManifestUrlDraft,
-                                    onSave = viewModel::saveSourceManifestUrl,
-                                    onRefresh = viewModel::refreshRemoteSources,
-                                    onClear = viewModel::clearRemoteSources
-                                )
-                            }
-                        }
-                    }
-
-                    LazyColumn(
-                        modifier = Modifier
-                            .weight(1f)
-                            .fillMaxHeight(),
-                        contentPadding = PaddingValues(bottom = 24.dp),
-                        verticalArrangement = Arrangement.spacedBy(14.dp)
-                    ) {
-                        item {
-                            Text(
-                                text = "数据源",
-                                style = MaterialTheme.typography.titleLarge,
-                                modifier = Modifier.padding(start = 6.dp, end = 6.dp, top = 2.dp)
-                            )
-                        }
-
-                        state.sourceHealthMessage?.let { message ->
-                            item {
-                                Text(
-                                    text = message,
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = MaterialTheme.colorScheme.error,
-                                    modifier = Modifier.padding(horizontal = 6.dp)
-                                )
-                            }
-                        }
-
-                        items(state.sources, key = { it.id }) { source ->
-                            SourceRow(
-                                source = source,
-                                checked = source.id in settings.enabledSourceIds,
-                                health = state.sourceHealth[source.id],
-                                testing = source.id in state.testingSourceIds,
-                                onCheckedChange = { enabled ->
-                                    viewModel.setSourceEnabled(source.id, enabled)
-                                },
-                                onTest = { viewModel.testSource(source) }
-                            )
-                        }
-                    }
-                }
-            }
+    SettingsPage(category.title, windowClass, onBack) {
+        if (settings == null) {
+            item { LoadingState("正在加载设置") }
+            return@SettingsPage
         }
-    }
-}
-
-@androidx.annotation.OptIn(UnstableApi::class)
-@Composable
-private fun SettingsList(
-    state: SettingsUiState,
-    settings: AppSettings,
-    viewModel: SettingsViewModel,
-    modifier: Modifier = Modifier
-) {
-    val context = LocalContext.current
-    LazyColumn(
-        modifier = modifier.background(MaterialTheme.colorScheme.background),
-        contentPadding = PaddingValues(16.dp),
-        verticalArrangement = Arrangement.spacedBy(14.dp)
-    ) {
-        item {
-            SettingsTitle()
-        }
-
-        item {
-            SettingSwitchRow(
-                title = "夜间模式",
-                subtitle = if (settings.themeMode == AppThemeMode.NIGHT) {
-                    "Tokyo Night"
-                } else {
-                    "Daylight"
-                },
-                checked = settings.themeMode == AppThemeMode.NIGHT,
-                onCheckedChange = { enabled ->
-                    viewModel.setThemeMode(if (enabled) AppThemeMode.NIGHT else AppThemeMode.DAY)
-                }
-            )
-        }
-
-        item {
-            SettingSwitchRow(
-                title = "仅 Wi-Fi 自动播放",
-                subtitle = if (settings.wifiOnlyPlay) "已开启" else "已关闭",
-                checked = settings.wifiOnlyPlay,
-                onCheckedChange = viewModel::setWifiOnlyPlay
-            )
-        }
-
-        item {
-            DiagnosticLogCard(
-                status = state.diagnosticLogStatus,
-                message = state.diagnosticMessage,
-                onEnabledChange = viewModel::setDiagnosticLogging,
-                onExport = {
-                    viewModel.exportDiagnosticLog(context::shareDiagnosticLog)
-                },
-                onClear = viewModel::clearDiagnosticLog
-            )
-        }
-
-        item {
-            CacheCard(
-                settings = settings,
-                usage = state.cacheUsage,
-                clearing = state.clearingCache,
-                message = state.message,
-                onMediaCacheMbChange = viewModel::setMediaCacheMb,
-                onImageCacheMbChange = viewModel::setImageCacheMb,
-                onClear = viewModel::clearCache
-            )
-        }
-
-        if (SHOW_REMOTE_SOURCE_SETTINGS) {
-            item {
-                SourceManifestSettings(
-                    url = state.sourceManifestUrlDraft,
-                    updatedAt = settings.remoteSourceManifestUpdatedAt,
-                    refreshing = state.refreshingSources,
-                    onUrlChange = viewModel::setSourceManifestUrlDraft,
-                    onSave = viewModel::saveSourceManifestUrl,
-                    onRefresh = viewModel::refreshRemoteSources,
-                    onClear = viewModel::clearRemoteSources
+        when (category) {
+            SettingsCategory.Appearance -> item {
+                SettingSwitchRow(
+                    title = "夜间模式",
+                    checked = settings.themeMode == AppThemeMode.NIGHT,
+                    onCheckedChange = { viewModel.setThemeMode(if (it) AppThemeMode.NIGHT else AppThemeMode.DAY) }
                 )
             }
-        }
-
-        item {
-            Text(
-                text = "数据源",
-                style = MaterialTheme.typography.titleLarge,
-                modifier = Modifier.padding(start = 6.dp, end = 6.dp, top = 8.dp)
-            )
-        }
-
-        state.sourceHealthMessage?.let { message ->
-            item {
-                Text(
-                    text = message,
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.error,
-                    modifier = Modifier.padding(horizontal = 6.dp)
-                )
+            SettingsCategory.Playback -> item {
+                SettingSwitchRow("仅 Wi-Fi 自动播放",
+                    settings.wifiOnlyPlay, viewModel::setWifiOnlyPlay)
             }
-        }
-
-        items(state.sources, key = { it.id }) { source ->
-            SourceRow(
-                source = source,
-                checked = source.id in settings.enabledSourceIds,
-                health = state.sourceHealth[source.id],
-                testing = source.id in state.testingSourceIds,
-                onCheckedChange = { enabled ->
-                    viewModel.setSourceEnabled(source.id, enabled)
-                },
-                onTest = { viewModel.testSource(source) }
-            )
-        }
-
-        item {
-            AboutCard()
+            SettingsCategory.Storage -> item {
+                CacheCard(settings, state.cacheUsage, state.clearingCache, state.message,
+                    viewModel::setMediaCacheMb, viewModel::setImageCacheMb, viewModel::clearCache)
+            }
+            SettingsCategory.Diagnostics -> item {
+                DiagnosticLogCard(state.diagnosticLogStatus, state.diagnosticMessage,
+                    viewModel::setDiagnosticLogging,
+                    { viewModel.exportDiagnosticLog(context::shareDiagnosticLog) },
+                    viewModel::clearDiagnosticLog)
+            }
         }
     }
 }
 
+@androidx.annotation.OptIn(UnstableApi::class)
 @Composable
-private fun SettingsTitle() {
-    Text(
-        text = "设置",
-        style = MaterialTheme.typography.headlineSmall,
-        modifier = Modifier.padding(horizontal = 6.dp, vertical = 4.dp)
-    )
+internal fun RuleRepositoryScreen(
+    windowClass: MedeoWindowClass,
+    onBack: () -> Unit,
+    viewModel: SettingsViewModel = hiltViewModel()
+) {
+    val state = viewModel.uiState
+    SettingsPage("规则仓库", windowClass, onBack) {
+        item {
+            val settings = state.settings
+            if (settings == null) LoadingState("正在加载规则")
+            else RuleRepositorySettings(state, settings, viewModel)
+        }
+    }
+    RuleUpdateDialogs(viewModel)
 }
 
-private const val SHOW_REMOTE_SOURCE_SETTINGS = false
-
+@androidx.annotation.OptIn(UnstableApi::class)
 @Composable
-private fun SourceManifestSettings(
-    url: String,
-    updatedAt: Long?,
-    refreshing: Boolean,
-    onUrlChange: (String) -> Unit,
-    onSave: () -> Unit,
-    onRefresh: () -> Unit,
-    onClear: () -> Unit
+internal fun RuleUpdateDialogs(viewModel: SettingsViewModel) {
+    val state = viewModel.uiState
+    state.ruleUpdatePreview?.let { preview ->
+        AlertDialog(
+            onDismissRequest = viewModel::dismissRuleUpdate,
+            title = { Text("确认安装规则") },
+            text = {
+                LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    item {
+                        val count = preview.legacyRules?.sources?.size ?: preview.entriesToInstall.size
+                        Text("将安装 $count 条兼容规则。弃用和已移除的条目会退出远端规则集。")
+                    }
+                    if (preview.changes.isEmpty()) item { Text("目录未检测到变更") }
+                    items(preview.changes) { Text(it) }
+                }
+            },
+            confirmButton = { TextButton(onClick = viewModel::applyRuleUpdate) { Text("下载并应用") } },
+            dismissButton = { TextButton(onClick = viewModel::dismissRuleUpdate) { Text("取消") } }
+        )
+    }
+    state.localRuleImport?.let { rule ->
+        AlertDialog(
+            onDismissRequest = viewModel::dismissLocalImport,
+            title = { Text("导入规则") },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text("${rule.name} · ${rule.version}")
+                    Text("ID · ${rule.id}")
+                    if (state.sources.any { it.id == rule.id }) {
+                        Text("同 ID 的规则已存在，导入后优先使用这份本地规则。")
+                    }
+                }
+            },
+            confirmButton = { TextButton(onClick = viewModel::confirmLocalImport) { Text("确认导入") } },
+            dismissButton = { TextButton(onClick = viewModel::dismissLocalImport) { Text("取消") } }
+        )
+    }
+}
+
+@androidx.annotation.OptIn(UnstableApi::class)
+@Composable
+private fun RuleRepositorySettings(
+    state: SettingsUiState,
+    settings: AppSettings,
+    viewModel: SettingsViewModel
 ) {
     SettingSectionCard {
-        Text(
-            text = "云端源",
-            style = MaterialTheme.typography.titleMedium
-        )
         OutlinedTextField(
-            value = url,
-            onValueChange = onUrlChange,
+            value = state.sourceManifestUrlDraft,
+            onValueChange = viewModel::setSourceManifestUrlDraft,
+            enabled = !state.refreshingSources,
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(top = 8.dp),
             singleLine = true,
-            label = { Text("源清单 URL") },
-            placeholder = { Text("https://your-vps.example/sources.json") }
+            label = { Text("规则目录 URL") },
+            placeholder = { Text("https://example.com/rules/index.json") }
         )
+        val installed = settings.installedRules
+        val summary = when {
+            installed?.index != null -> "格式 v${installed.index.schemaVersion} · ${installed.sources.size} 条远端规则"
+            installed != null -> "旧版清单 v${installed.legacyVersion} · ${installed.sources.size} 条远端规则"
+            settings.remoteSourceManifestJson != null -> "已缓存旧版清单"
+            else -> "仅使用内置规则"
+        }
+        val time = installed?.index?.updatedAt ?: settings.remoteSourceManifestUpdatedAt
+        val updated = time?.let {
+            " · " + SimpleDateFormat("yyyy-MM-dd HH:mm", Locale.getDefault()).format(Date(it))
+        }.orEmpty()
         Text(
-            text = if (updatedAt == null) "未加载云端源" else "已缓存云端源",
+            text = summary + updated,
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier.padding(top = 6.dp)
@@ -431,15 +192,24 @@ private fun SourceManifestSettings(
             modifier = Modifier.padding(top = 8.dp),
             horizontalArrangement = Arrangement.spacedBy(8.dp)
         ) {
-            Button(onClick = onRefresh, enabled = !refreshing) {
-                Text(if (refreshing) "更新中" else "更新")
+            Button(
+                onClick = viewModel::checkRuleUpdates,
+                enabled = !state.refreshingSources && state.sourceManifestUrlDraft.isNotBlank()
+            ) {
+                Text(if (state.refreshingSources) "处理中" else "检查更新")
             }
-            TextButton(onClick = onSave, enabled = !refreshing) {
+            TextButton(onClick = viewModel::saveSourceManifestUrl, enabled = !state.refreshingSources) {
                 Text("保存")
             }
-            TextButton(onClick = onClear, enabled = !refreshing) {
-                Text("清除缓存")
+            TextButton(
+                onClick = viewModel::clearRemoteSources,
+                enabled = !state.refreshingSources && (installed != null || settings.remoteSourceManifestJson != null)
+            ) {
+                Text("清除远端规则")
             }
+        }
+        state.ruleUpdateMessage?.let { message ->
+            Text(message, style = MaterialTheme.typography.bodySmall)
         }
     }
 }
@@ -453,7 +223,11 @@ internal fun SourceRow(
     onCheckedChange: (Boolean) -> Unit,
     onTest: () -> Unit
 ) {
-    SettingSectionCard {
+    Column(
+        Modifier.fillMaxWidth()
+            .background(MaterialTheme.colorScheme.surfaceColorAtElevation(1.dp), RoundedCornerShape(20.dp))
+            .padding(horizontal = 18.dp, vertical = 16.dp)
+    ) {
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.SpaceBetween,
@@ -461,6 +235,7 @@ internal fun SourceRow(
         ) {
             Text(
                 text = source.name,
+                color = MaterialTheme.colorScheme.onSurface,
                 style = MaterialTheme.typography.titleMedium,
                 fontWeight = FontWeight.Bold,
                 modifier = Modifier
@@ -472,15 +247,26 @@ internal fun SourceRow(
                 onCheckedChange = onCheckedChange
             )
         }
+        val version = source.ruleVersion?.let { " · $it" }.orEmpty()
+        val origin = when { source.isLocal -> "本地"; source.isRemote -> "远端"; else -> "内置" }
+        val currentHealth = health?.takeIf { record ->
+            record.baseUrl == source.baseUrl || (record.baseUrl == null && !source.isRemote && !source.isLocal)
+        }
+        val healthText = remember(currentHealth) { currentHealth?.displayText() }
+        Text(
+            text = "CMS$version · $origin",
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically
         ) {
             Text(
-                text = if (testing) "正在测试 API" else health?.displayText() ?: "尚未测试 API",
+                text = if (testing) "正在测试 API" else healthText ?: "尚未测试 API",
                 style = MaterialTheme.typography.bodySmall,
-                color = if (health?.status == SourceHealthStatus.UNAVAILABLE && !testing) {
+                color = if (currentHealth?.status == SourceHealthStatus.UNAVAILABLE && !testing) {
                     MaterialTheme.colorScheme.error
                 } else {
                     MaterialTheme.colorScheme.onSurfaceVariant
@@ -491,14 +277,9 @@ internal fun SourceRow(
                 onClick = onTest,
                 enabled = !testing
             ) {
-                Text(if (testing) "测试中" else "测试")
+                Text("测试 API")
             }
         }
-        Text(
-            text = "仅测试 API 基础列表；可用不代表关键词搜索或媒体播放一定可用",
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant
-        )
     }
 }
 
@@ -682,29 +463,6 @@ internal fun CacheCard(
 }
 
 @Composable
-internal fun AboutCard() {
-    SettingSectionCard {
-        Text(
-            text = "关于",
-            style = MaterialTheme.typography.titleMedium,
-            fontWeight = FontWeight.Bold
-        )
-        Text(
-            text = "Medeo ${BuildConfig.VERSION_NAME} (${BuildConfig.VERSION_CODE})",
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurface,
-            modifier = Modifier.padding(top = 6.dp)
-        )
-        Text(
-            text = "本项目采用 MIT License 开源；第三方组件遵循各自开源许可证。",
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.padding(top = 6.dp)
-        )
-    }
-}
-
-@Composable
 private fun CacheLimitSlider(
     title: String,
     valueMb: Int,
@@ -750,7 +508,6 @@ private fun Float.roundToCacheStep(stepMb: Int): Int =
 @Composable
 private fun SettingSwitchRow(
     title: String,
-    subtitle: String?,
     checked: Boolean,
     onCheckedChange: (Boolean) -> Unit
 ) {
@@ -760,26 +517,7 @@ private fun SettingSwitchRow(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.SpaceBetween
         ) {
-            Column(
-                modifier = Modifier
-                    .weight(1f)
-                    .padding(end = 16.dp)
-            ) {
-                Text(
-                    text = title,
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.Bold
-                )
-                if (!subtitle.isNullOrBlank()) {
-                    Text(
-                        text = subtitle,
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        maxLines = 2,
-                        modifier = Modifier.padding(top = 4.dp)
-                    )
-                }
-            }
+            Text(title, Modifier.weight(1f).padding(end = 16.dp), style = MaterialTheme.typography.titleMedium)
             Switch(
                 checked = checked,
                 onCheckedChange = onCheckedChange
@@ -820,7 +558,7 @@ private fun Context.shareDiagnosticLog(file: File) {
 }
 
 @Composable
-private fun SettingSectionCard(
+internal fun SettingSectionCard(
     content: @Composable ColumnScope.() -> Unit
 ) {
     Surface(

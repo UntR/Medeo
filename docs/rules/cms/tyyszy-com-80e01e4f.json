@@ -1,0 +1,22 @@
+{
+  "schemaVersion": 1,
+  "id": "tyyszy-com-80e01e4f",
+  "name": "tyyszy.com（HTTP）",
+  "kind": "cms",
+  "version": "1.0.0",
+  "apiLevel": 1,
+  "minAppVersion": 1,
+  "lastUpdate": 1793980800000,
+  "deprecated": false,
+  "defaultEnabled": false,
+  "tags": [],
+  "cms": {
+    "baseUrl": "http://tyyszy.com/api.php/provide/vod",
+    "listAc": "list",
+    "detailAc": "detail",
+    "format": "json"
+  },
+  "resolver": {
+    "type": "direct"
+  }
+}

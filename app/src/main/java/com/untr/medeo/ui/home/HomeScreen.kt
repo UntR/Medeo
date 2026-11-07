@@ -133,6 +133,7 @@ private fun PhoneHomeContent(
     onOpenItem: (HotListItem) -> Unit,
     modifier: Modifier = Modifier
 ) {
+    val columns = if (LocalConfiguration.current.screenWidthDp < 360 || LocalDensity.current.fontScale > 1.25f) 2 else 3
     LazyColumn(
         modifier = modifier.fillMaxSize().background(MaterialTheme.colorScheme.background),
         contentPadding = PaddingValues(bottom = 12.dp),
@@ -154,11 +155,55 @@ private fun PhoneHomeContent(
             state.error != null -> item {
                 MessageState(state.error, Modifier.heightIn(min = 160.dp), "重新加载", onRefresh)
             }
-            else -> itemsIndexed(state.items, key = { _, item -> item.id }) { index, item ->
-                Box(Modifier.padding(horizontal = 16.dp)) {
-                    HotListRow(item.copy(rank = index + 1), state.resolvingItemId == item.id, { onOpenItem(item) })
+            else -> items(state.items.chunked(columns), key = { row -> row.first().id }) { row ->
+                Row(
+                    Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp),
+                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    row.forEach { item ->
+                        HotPosterCard(item, state.resolvingItemId == item.id,
+                            { onOpenItem(item) }, Modifier.weight(1f))
+                    }
+                    repeat(columns - row.size) { Spacer(Modifier.weight(1f)) }
                 }
             }
+        }
+    }
+}
+
+@Composable
+private fun HotPosterCard(
+    item: HotListItem,
+    loading: Boolean,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    Surface(
+        modifier = modifier.clip(RoundedCornerShape(18.dp)).clickable(enabled = !loading, onClick = onClick),
+        shape = RoundedCornerShape(18.dp),
+        color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.45f)
+    ) {
+        Column {
+            Box(Modifier.fillMaxWidth().aspectRatio(2f / 3f).clip(RoundedCornerShape(18.dp))
+                .background(MaterialTheme.colorScheme.surfaceVariant)) {
+                Text(item.title.take(1), Modifier.align(Alignment.Center),
+                    style = MaterialTheme.typography.headlineLarge,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.35f))
+                AsyncImage(rememberMedeoImageRequest(item.posterUrl), item.title,
+                    modifier = Modifier.matchParentSize(), contentScale = ContentScale.Crop)
+                Surface(
+                    color = MaterialTheme.colorScheme.primaryContainer,
+                    shape = RoundedCornerShape(8.dp),
+                    modifier = Modifier.align(Alignment.TopEnd).padding(6.dp)
+                ) {
+                    Text(item.displayRating, Modifier.padding(horizontal = 6.dp, vertical = 3.dp),
+                        style = MaterialTheme.typography.labelSmall)
+                }
+                if (loading) CircularProgressIndicator(Modifier.align(Alignment.Center).size(28.dp))
+            }
+            Text(item.title, Modifier.padding(horizontal = 8.dp, vertical = 8.dp),
+                style = MaterialTheme.typography.bodyMedium, maxLines = 2, minLines = 2,
+                overflow = TextOverflow.Ellipsis)
         }
     }
 }

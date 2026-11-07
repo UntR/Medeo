@@ -1,0 +1,22 @@
+{
+  "schemaVersion": 1,
+  "id": "fhapi9-com-78ae38d5",
+  "name": "fhapi9.com（HTTP）",
+  "kind": "cms",
+  "version": "1.0.0",
+  "apiLevel": 1,
+  "minAppVersion": 1,
+  "lastUpdate": 1793980800000,
+  "deprecated": false,
+  "defaultEnabled": false,
+  "tags": [],
+  "cms": {
+    "baseUrl": "http://fhapi9.com/api.php/provide/vod",
+    "listAc": "list",
+    "detailAc": "detail",
+    "format": "json"
+  },
+  "resolver": {
+    "type": "direct"
+  }
+}

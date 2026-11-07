@@ -44,7 +44,7 @@ class DetailRepository @Inject constructor(
         withContext(Dispatchers.IO) {
             runCatching {
                 val dto = factory.get(source)
-                    .detail(ids = vodId.toString())
+                    .detail(source.baseUrl, ids = vodId.toString())
                     .list
                     .firstOrNull()
 

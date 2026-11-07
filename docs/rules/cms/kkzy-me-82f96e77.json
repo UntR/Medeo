@@ -1,0 +1,22 @@
+{
+  "schemaVersion": 1,
+  "id": "kkzy-me-82f96e77",
+  "name": "快看资源",
+  "kind": "cms",
+  "version": "1.0.0",
+  "apiLevel": 1,
+  "minAppVersion": 1,
+  "lastUpdate": 1793980800000,
+  "deprecated": false,
+  "defaultEnabled": false,
+  "tags": [],
+  "cms": {
+    "baseUrl": "https://kkzy.me/api.php/provide/vod",
+    "listAc": "list",
+    "detailAc": "detail",
+    "format": "json"
+  },
+  "resolver": {
+    "type": "direct"
+  }
+}

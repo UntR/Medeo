@@ -1,0 +1,22 @@
+{
+  "schemaVersion": 1,
+  "id": "bt4-cc-d5184349",
+  "name": "bt4.cc（HTTP · mdm3u8）",
+  "kind": "cms",
+  "version": "1.0.0",
+  "apiLevel": 1,
+  "minAppVersion": 1,
+  "lastUpdate": 1793980800000,
+  "deprecated": false,
+  "defaultEnabled": false,
+  "tags": [],
+  "cms": {
+    "baseUrl": "http://bt4.cc/api.php/provide/vod/from/mdm3u8",
+    "listAc": "list",
+    "detailAc": "detail",
+    "format": "json"
+  },
+  "resolver": {
+    "type": "direct"
+  }
+}

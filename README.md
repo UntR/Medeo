@@ -11,17 +11,28 @@
 ## 截图
 
 <p>
-  <img src="docs/screenshots/home.jpeg" alt="Medeo 首页热榜" width="30%" />
-  <img src="docs/screenshots/favorites.jpeg" alt="Medeo 收藏页" width="30%" />
-  <img src="docs/screenshots/settings.jpeg" alt="Medeo 设置页" width="30%" />
+  <img src="docs/screenshots/settings.png" alt="Medeo 设置首页" width="30%" />
+  <img src="docs/screenshots/rules.png" alt="Medeo 规则管理与数据源" width="30%" />
+  <img src="docs/screenshots/about.png" alt="Medeo v0.2.0 关于页与更新检查" width="30%" />
 </p>
+
+<img src="docs/screenshots/player-episodes.png" alt="Medeo 横屏播放器的选集侧栏" width="92%" />
+
+播放器演示素材为 *Big Buck Bunny*，© 2008 Blender Foundation / www.bigbuckbunny.org。[CC BY 3.0 授权说明](https://peach.blender.org/about/)
+
+## v0.2.0
+
+- 底栏「设置」直达分类菜单，集中访问播放、观看记录、规则管理和更新检查。
+- 随 APK 提供 93 条 CMS JSON 源，新加入的源默认关闭。[全量接口清单](docs/rules/interfaces.md)另保留 6 条 XML 入口和 86 条 Kazumi 规则记录，供查阅。
+- 播放器更新了横屏控制和选集侧栏。Android TV 增加桌面启动入口和横幅。
 
 ## 能做什么
 
 - 浏览热门影视，也可以同时搜索多个数据源；某个源不可用时，其他结果仍会正常显示。
 - 在详情页切换数据源、播放线路和集数。
-- 使用 Media3/ExoPlayer 播放 HLS 视频，支持横屏、倍速和长按临时 2 倍速。
+- 使用 Media3/ExoPlayer 播放 HLS 和 MP4 视频，支持横屏、倍速和长按临时 2 倍速。
 - 在本机保存收藏和观看进度；设置页可以管理数据源、主题和缓存。
+- 在「设置 → 规则管理」导入、导出规则并访问 [CMS 规则仓库](docs/rules/README.md)，在「设置 → 关于软件与更新」查看版本和检查更新。
 
 ## 安装
 

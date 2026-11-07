@@ -3,10 +3,12 @@ package com.untr.medeo.data.api
 import com.untr.medeo.data.api.dto.VodListResponse
 import retrofit2.http.GET
 import retrofit2.http.Query
+import retrofit2.http.Url
 
 interface VodApi {
-    @GET(".")
+    @GET
     suspend fun list(
+        @Url endpoint: String,
         @Query("ac") ac: String = "list",
         @Query("wd") wd: String? = null,
         @Query("pg") pg: Int = 1,
@@ -15,8 +17,9 @@ interface VodApi {
         @Query("at") at: String = "json"
     ): VodListResponse
 
-    @GET(".")
+    @GET
     suspend fun detail(
+        @Url endpoint: String,
         @Query("ac") ac: String = "detail",
         @Query("ids") ids: String,
         @Query("at") at: String = "json"

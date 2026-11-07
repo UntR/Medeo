@@ -38,6 +38,8 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Surface
@@ -51,19 +53,22 @@ import androidx.compose.ui.semantics.ProgressBarRangeInfo
 import androidx.compose.ui.semantics.progressBarRangeInfo
 import androidx.compose.ui.semantics.setProgress
 import androidx.compose.ui.semantics.stateDescription
-import com.untr.medeo.data.model.episodeSummary
 import com.untr.medeo.ui.components.EpisodePicker
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.State
+import androidx.compose.runtime.derivedStateOf
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.activity.compose.BackHandler
 import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -77,9 +82,11 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
@@ -112,22 +119,19 @@ import com.untr.medeo.data.net.NETWORK_READ_TIMEOUT_MS
 import com.untr.medeo.data.net.NETWORK_WRITE_TIMEOUT_MS
 import com.untr.medeo.data.net.NetworkSnapshot
 import com.untr.medeo.ui.adaptive.MedeoWindowClass
+import com.untr.medeo.ui.adaptive.WideLayoutMinWidthDp
 import com.untr.medeo.ui.adaptive.rememberMedeoWindowClass
-import com.untr.medeo.ui.components.EpisodeListRow
+import com.untr.medeo.ui.adaptive.requestInteractiveRefreshRate
 import com.untr.medeo.ui.components.InstantTabItem
 import com.untr.medeo.ui.components.InstantTabRow
 import com.untr.medeo.ui.components.LoadingState
 import com.untr.medeo.ui.components.MessageState
 import java.util.Locale
-import kotlin.math.abs
 import kotlin.math.roundToInt
-import kotlinx.coroutines.Job
-import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
-import kotlinx.coroutines.launch
 
-private const val SEEK_STEP_MS = 10_000L
 private const val LONG_PRESS_SPEED = 2f
+private val PlayerAccent = Color(0xFFD4F298)
 
 @UnstableApi
 @Composable
@@ -169,7 +173,9 @@ private fun PlayerContent(
     val context = LocalContext.current
     val lifecycleOwner = LocalLifecycleOwner.current
     val activity = context.findActivity()
-    val isLandscape = LocalConfiguration.current.orientation == Configuration.ORIENTATION_LANDSCAPE
+    val configuration = LocalConfiguration.current
+    val isLandscape = configuration.orientation == Configuration.ORIENTATION_LANDSCAPE
+    val supportsWideLayoutInPortrait = configuration.smallestScreenWidthDp >= WideLayoutMinWidthDp
     val details = viewModel.uiState.details
     val detail = viewModel.uiState.detail(viewModel.detailIndex)
     val playSource = viewModel.uiState.playSource(viewModel.detailIndex, viewModel.playSourceIndex)
@@ -181,7 +187,8 @@ private fun PlayerContent(
     var resumeApplied by remember(selectionKey, episodeUrl) { mutableStateOf(false) }
     var isPlaying by remember(selectionKey, episodeUrl) { mutableStateOf(false) }
     var playbackState by remember(selectionKey, episodeUrl) { mutableIntStateOf(Player.STATE_IDLE) }
-    var playbackSpeed by remember(selectionKey, episodeUrl) { mutableFloatStateOf(1f) }
+    var preferredPlaybackSpeed by rememberSaveable { mutableFloatStateOf(1f) }
+    var playbackSpeed by remember(selectionKey, episodeUrl) { mutableFloatStateOf(preferredPlaybackSpeed) }
     var currentPosition by remember(selectionKey, episodeUrl) { mutableLongStateOf(0L) }
     var duration by remember(selectionKey, episodeUrl) { mutableLongStateOf(0L) }
     var bufferedPosition by remember(selectionKey, episodeUrl) { mutableLongStateOf(0L) }
@@ -206,7 +213,7 @@ private fun PlayerContent(
         sourceLabel.takeIf { it.isNotBlank() },
         episode?.name?.takeIf { it.isNotBlank() }
     ).joinToString(" / ")
-    val useFullscreen = immersiveRequested || (isLandscape && !windowClass.usesWideLayout)
+    val useFullscreen = immersiveRequested || (isLandscape && !supportsWideLayoutInPortrait)
     val useTheaterLayout = windowClass.usesWideLayout && !useFullscreen
     val currentDetailIndex = viewModel.detailIndex
     val diagnosticSourceId = detail?.item?.sourceId.orEmpty()
@@ -238,6 +245,7 @@ private fun PlayerContent(
             .setVideoChangeFrameRateStrategy(C.VIDEO_CHANGE_FRAME_RATE_STRATEGY_ONLY_IF_SEAMLESS)
             .build()
             .apply {
+                setPlaybackSpeed(preferredPlaybackSpeed)
                 setMediaItem(MediaItem.fromUri(episodeUrl))
                 prepare()
                 playWhenReady = !autoPlayBlocked
@@ -355,19 +363,32 @@ private fun PlayerContent(
         }
     }
 
-    fun seekBy(deltaMs: Long) {
-        val safeDuration = player.duration.takeIf { it.isFiniteDuration() } ?: Long.MAX_VALUE
-        val nextPosition = (player.currentPosition + deltaMs).coerceIn(0L, safeDuration)
-        player.seekTo(nextPosition)
-        currentPosition = nextPosition
-        gestureMessage = if (deltaMs > 0) "快进 ${deltaMs / 1000}s" else "快退 ${abs(deltaMs) / 1000}s"
-    }
-
     fun switchToNextLine() {
         logPlaybackDiagnostic("playback_next_line")
         saveProgress()
         viewModel.nextSourceOrLine()
         controlsVisible = true
+    }
+
+    fun exitFullscreen() {
+        immersiveRequested = false
+        activity?.requestedOrientation = if (supportsWideLayoutInPortrait) {
+            ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
+        } else {
+            ActivityInfo.SCREEN_ORIENTATION_SENSOR_PORTRAIT
+        }
+    }
+
+    BackHandler(enabled = controlsLocked || drawerVisible || trackDialogVisible || useFullscreen) {
+        when {
+            controlsLocked -> {
+                controlsLocked = false
+                controlsVisible = true
+            }
+            drawerVisible -> drawerVisible = false
+            trackDialogVisible -> trackDialogVisible = false
+            else -> exitFullscreen()
+        }
     }
 
     LaunchedEffect(activity, useFullscreen) {
@@ -381,9 +402,15 @@ private fun PlayerContent(
     }
 
     DisposableEffect(activity) {
+        val originalBrightness = activity?.window?.attributes?.screenBrightness
         onDispose {
             activity?.exitImmersive()
             activity?.requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
+            if (activity != null && originalBrightness != null) {
+                val attributes = activity.window.attributes
+                attributes.screenBrightness = originalBrightness
+                activity.window.attributes = attributes
+            }
         }
     }
 
@@ -589,19 +616,11 @@ private fun PlayerContent(
                 onToggleControls = { controlsVisible = !controlsVisible },
                 onTogglePlay = ::togglePlayback,
                 onSeekTo = { player.seekTo(it) },
-                onSeekBy = ::seekBy,
                 onBack = {
                     saveProgress()
-                    onBack()
+                    exitFullscreen()
                 },
-                onRotate = {
-                    immersiveRequested = false
-                    activity?.requestedOrientation = if (windowClass.usesWideLayout) {
-                        ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
-                    } else {
-                        ActivityInfo.SCREEN_ORIENTATION_SENSOR_PORTRAIT
-                    }
-                },
+                onRotate = ::exitFullscreen,
                 onPrevious = {
                     saveProgress()
                     playbackError = null
@@ -627,6 +646,7 @@ private fun PlayerContent(
                 onCycleResize = { resizeMode = resizeOptions.nextAfter(resizeMode).mode },
                 onSpeedMenuExpandedChange = { speedMenuExpanded = it },
                 onSelectSpeed = {
+                    preferredPlaybackSpeed = it
                     player.setPlaybackSpeed(it)
                     speedMenuExpanded = false
                     controlsVisible = true
@@ -644,8 +664,8 @@ private fun PlayerContent(
                 onLongPressBoost = { active, originalSpeed ->
                     longPressBoosting = active
                     if (active) {
-                        player.setPlaybackSpeed(LONG_PRESS_SPEED)
-                        gestureMessage = "${formatSpeed(LONG_PRESS_SPEED)} 快速播放"
+                        player.setPlaybackSpeed(maxOf(LONG_PRESS_SPEED, originalSpeed))
+                        gestureMessage = formatSpeed(maxOf(LONG_PRESS_SPEED, originalSpeed))
                     } else {
                         player.setPlaybackSpeed(originalSpeed)
                         gestureMessage = null
@@ -690,7 +710,6 @@ private fun PlayerContent(
                         onToggleControls = { controlsVisible = !controlsVisible },
                         onTogglePlay = ::togglePlayback,
                         onSeekTo = { player.seekTo(it) },
-                        onSeekBy = ::seekBy,
                         onBack = {
                             saveProgress()
                             onBack()
@@ -724,6 +743,7 @@ private fun PlayerContent(
                         onCycleResize = { resizeMode = resizeOptions.nextAfter(resizeMode).mode },
                         onSpeedMenuExpandedChange = { speedMenuExpanded = it },
                         onSelectSpeed = {
+                            preferredPlaybackSpeed = it
                             player.setPlaybackSpeed(it)
                             speedMenuExpanded = false
                             controlsVisible = true
@@ -741,8 +761,8 @@ private fun PlayerContent(
                         onLongPressBoost = { active, originalSpeed ->
                             longPressBoosting = active
                             if (active) {
-                                player.setPlaybackSpeed(LONG_PRESS_SPEED)
-                                gestureMessage = "${formatSpeed(LONG_PRESS_SPEED)} 快速播放"
+                                player.setPlaybackSpeed(maxOf(LONG_PRESS_SPEED, originalSpeed))
+                                gestureMessage = formatSpeed(maxOf(LONG_PRESS_SPEED, originalSpeed))
                             } else {
                                 player.setPlaybackSpeed(originalSpeed)
                                 gestureMessage = null
@@ -769,7 +789,6 @@ private fun PlayerContent(
                             selectedDetailIndex = viewModel.detailIndex,
                             selectedPlaySourceIndex = viewModel.playSourceIndex,
                             selectedEpisodeIndex = viewModel.episodeIndex,
-                            onOpenDrawer = { drawerVisible = true },
                             onSelectDetail = { index ->
                                 saveProgress()
                                 viewModel.selectDetail(index)
@@ -813,7 +832,6 @@ private fun PlayerContent(
                     onToggleControls = { controlsVisible = !controlsVisible },
                     onTogglePlay = ::togglePlayback,
                     onSeekTo = { player.seekTo(it) },
-                    onSeekBy = ::seekBy,
                     onBack = {
                         saveProgress()
                         onBack()
@@ -847,6 +865,7 @@ private fun PlayerContent(
                     onCycleResize = { resizeMode = resizeOptions.nextAfter(resizeMode).mode },
                     onSpeedMenuExpandedChange = { speedMenuExpanded = it },
                     onSelectSpeed = {
+                        preferredPlaybackSpeed = it
                         player.setPlaybackSpeed(it)
                         speedMenuExpanded = false
                         controlsVisible = true
@@ -864,8 +883,8 @@ private fun PlayerContent(
                     onLongPressBoost = { active, originalSpeed ->
                         longPressBoosting = active
                         if (active) {
-                            player.setPlaybackSpeed(LONG_PRESS_SPEED)
-                            gestureMessage = "${formatSpeed(LONG_PRESS_SPEED)} 快速播放"
+                            player.setPlaybackSpeed(maxOf(LONG_PRESS_SPEED, originalSpeed))
+                            gestureMessage = formatSpeed(maxOf(LONG_PRESS_SPEED, originalSpeed))
                         } else {
                             player.setPlaybackSpeed(originalSpeed)
                             gestureMessage = null
@@ -882,7 +901,6 @@ private fun PlayerContent(
                         selectedDetailIndex = viewModel.detailIndex,
                         selectedPlaySourceIndex = viewModel.playSourceIndex,
                         selectedEpisodeIndex = viewModel.episodeIndex,
-                        onOpenDrawer = { drawerVisible = true },
                         onSelectDetail = { index ->
                             saveProgress()
                             viewModel.selectDetail(index)
@@ -908,7 +926,7 @@ private fun PlayerContent(
                 selectedDetailIndex = viewModel.detailIndex,
                 selectedPlaySourceIndex = viewModel.playSourceIndex,
                 selectedEpisodeIndex = viewModel.episodeIndex,
-                isLandscape = useFullscreen,
+                isLandscape = isLandscape || windowClass.usesWideLayout,
                 onDismiss = { drawerVisible = false },
                 onSelectDetail = { index ->
                     saveProgress()
@@ -990,7 +1008,6 @@ private fun PlayerSurface(
     onToggleControls: () -> Unit,
     onTogglePlay: () -> Unit,
     onSeekTo: (Long) -> Unit,
-    onSeekBy: (Long) -> Unit,
     onBack: () -> Unit,
     onRotate: () -> Unit,
     onPrevious: () -> Unit,
@@ -1008,7 +1025,11 @@ private fun PlayerSurface(
     onLongPressBoost: (Boolean, Float) -> Unit,
     modifier: Modifier = Modifier
 ) {
-    val showControls = (controlsVisible || !isPlaying || playbackError != null || speedMenuExpanded) && !controlsLocked
+    val seekPreview = remember(player) { mutableStateOf<Long?>(null) }
+    val isSeeking by remember(seekPreview) { derivedStateOf { seekPreview.value != null } }
+    var optionsExpanded by remember(player) { mutableStateOf(false) }
+    val showControls = (controlsVisible || !isPlaying || speedMenuExpanded || optionsExpanded || isSeeking) &&
+        !controlsLocked && playbackError == null
     val shouldKeepScreenOn =
         playbackError == null && player.playWhenReady && playbackState != Player.STATE_ENDED
     val safeDuration = duration.takeIf { it.isFiniteDuration() } ?: 0L
@@ -1023,10 +1044,12 @@ private fun PlayerSurface(
         modifier = modifier
             .background(Color.Black)
             .playerGestures(
+                player = player,
                 controlsLocked = controlsLocked,
-                playbackSpeed = playbackSpeed,
                 onToggleControls = onToggleControls,
-                onSeekBy = onSeekBy,
+                onTogglePlay = onTogglePlay,
+                onSeekTo = onSeekTo,
+                onPreviewSeek = { seekPreview.value = it },
                 onBrightnessDelta = onBrightnessDelta,
                 onVolumeDelta = onVolumeDelta,
                 onLongPressBoost = onLongPressBoost
@@ -1053,36 +1076,25 @@ private fun PlayerSurface(
             Surface(
                 color = Color.Black.copy(alpha = 0.58f),
                 contentColor = Color.White,
-                shape = RoundedCornerShape(8.dp),
+                shape = RoundedCornerShape(50),
                 modifier = Modifier.align(Alignment.Center)
             ) {
-                Row(
-                    modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp),
-                    horizontalArrangement = Arrangement.spacedBy(10.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    CircularProgressIndicator(
-                        color = Color.White,
-                        strokeWidth = 2.dp,
-                        modifier = Modifier.size(20.dp)
-                    )
-                    Text("缓冲中", style = MaterialTheme.typography.bodyMedium)
-                }
+                CircularProgressIndicator(
+                    color = PlayerAccent,
+                    strokeWidth = 2.dp,
+                    modifier = Modifier.padding(12.dp).size(24.dp).semantics { contentDescription = "缓冲中" }
+                )
             }
         }
 
-        gestureMessage?.let {
-            GestureMessage(
-                message = it,
-                modifier = Modifier.align(Alignment.Center)
-            )
-        }
+        PlayerGestureFeedback(seekPreview, duration, gestureMessage, Modifier.align(Alignment.Center))
 
         if (controlsLocked) {
             PlayerIconButton(
                 icon = PlayerIcon.LockClosed,
                 contentDescription = "解锁",
                 onClick = onToggleLock,
+                containerColor = Color.Black.copy(alpha = 0.58f),
                 modifier = Modifier
                     .align(Alignment.CenterStart)
                     .systemBarsPadding()
@@ -1093,31 +1105,36 @@ private fun PlayerSurface(
         if (showControls) {
             Box(
                 modifier = Modifier
-                    .matchParentSize()
-                    .background(
-                        Brush.verticalGradient(
-                            listOf(
-                                Color.Black.copy(alpha = 0.48f),
-                                Color.Transparent,
-                                Color.Black.copy(alpha = 0.58f)
-                            )
-                        )
-                    )
+                    .align(Alignment.TopCenter)
+                    .fillMaxWidth()
+                    .height(if (isLandscape) 108.dp else 80.dp)
+                    .background(Brush.verticalGradient(listOf(Color.Black.copy(alpha = 0.84f), Color.Transparent)))
+            )
+            Box(
+                modifier = Modifier
+                    .align(Alignment.BottomCenter)
+                    .fillMaxWidth()
+                    .height(if (isLandscape) 148.dp else 105.dp)
+                    .background(Brush.verticalGradient(listOf(Color.Transparent, Color.Black.copy(alpha = 0.90f))))
             )
 
             PlayerTopControls(
                 title = title,
                 subtitle = subtitle,
-                controlsLocked = controlsLocked,
                 isLandscape = isLandscape,
                 onBack = onBack,
-                onRotate = onRotate,
                 onToggleLock = onToggleLock,
+                trackMenuAvailable = trackMenuAvailable,
+                resizeLabel = resizeLabel,
+                optionsExpanded = optionsExpanded,
+                onOptionsExpandedChange = { optionsExpanded = it },
+                onShowTracks = onShowTracks,
+                onCycleResize = onCycleResize,
                 modifier = Modifier
                     .align(Alignment.TopStart)
                     .fillMaxWidth()
                     .then(if (isLandscape) Modifier.systemBarsPadding() else Modifier)
-                    .padding(if (isLandscape) 12.dp else 8.dp)
+                    .padding(horizontal = if (isLandscape) 16.dp else 6.dp, vertical = 4.dp)
             )
 
             if (!isPlaying || playbackNotice != null) {
@@ -1126,7 +1143,7 @@ private fun PlayerSurface(
                     horizontalAlignment = Alignment.CenterHorizontally,
                     verticalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
-                    if (!isPlaying) {
+                    if (!isPlaying && playbackState != Player.STATE_BUFFERING && !isSeeking) {
                         CenterPlaybackControls(
                             isLandscape = isLandscape,
                             onTogglePlay = onTogglePlay
@@ -1140,20 +1157,19 @@ private fun PlayerSurface(
 
             PlayerBottomControls(
                 currentPosition = safePosition,
+                seekPreview = seekPreview,
                 duration = safeDuration,
                 bufferedPercent = bufferedPercent,
                 playbackSpeed = playbackSpeed,
                 isPlaying = isPlaying,
                 speedMenuExpanded = speedMenuExpanded,
-                trackMenuAvailable = trackMenuAvailable,
-                resizeLabel = resizeLabel,
                 onSeekTo = onSeekTo,
+                onPreviewSeek = { seekPreview.value = it },
                 onTogglePlay = onTogglePlay,
                 onPrevious = onPrevious,
                 onNext = onNext,
                 onShowEpisodes = onShowEpisodes,
-                onShowTracks = onShowTracks,
-                onCycleResize = onCycleResize,
+                onRotate = onRotate,
                 onSpeedMenuExpandedChange = onSpeedMenuExpandedChange,
                 onSelectSpeed = onSelectSpeed,
                 isLandscape = isLandscape,
@@ -1161,7 +1177,7 @@ private fun PlayerSurface(
                     .align(Alignment.BottomStart)
                     .fillMaxWidth()
                     .then(if (isLandscape) Modifier.systemBarsPadding() else Modifier)
-                    .padding(horizontal = if (isLandscape) 10.dp else 8.dp, vertical = if (isLandscape) 6.dp else 2.dp)
+                    .padding(horizontal = if (isLandscape) 20.dp else 8.dp, vertical = if (isLandscape) 8.dp else 2.dp)
             )
         }
 
@@ -1181,18 +1197,22 @@ private fun PlayerSurface(
 private fun PlayerTopControls(
     title: String,
     subtitle: String,
-    controlsLocked: Boolean,
     isLandscape: Boolean,
     onBack: () -> Unit,
-    onRotate: () -> Unit,
     onToggleLock: () -> Unit,
+    trackMenuAvailable: Boolean,
+    resizeLabel: String,
+    optionsExpanded: Boolean,
+    onOptionsExpandedChange: (Boolean) -> Unit,
+    onShowTracks: () -> Unit,
+    onCycleResize: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    val buttonSize = if (isLandscape) 44 else 36
+    val buttonSize = 44
     val iconSize = if (isLandscape) 24 else 20
     Row(
         modifier = modifier,
-        horizontalArrangement = Arrangement.spacedBy(if (isLandscape) 6.dp else 3.dp),
+        horizontalArrangement = Arrangement.spacedBy(if (isLandscape) 8.dp else 4.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
         PlayerIconButton(
@@ -1206,7 +1226,7 @@ private fun PlayerTopControls(
             Text(
                 text = title.ifBlank { "正在播放" },
                 color = Color.White,
-                style = if (isLandscape) MaterialTheme.typography.titleMedium else MaterialTheme.typography.titleSmall,
+                style = if (isLandscape) MaterialTheme.typography.titleLarge else MaterialTheme.typography.titleMedium,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis
             )
@@ -1221,19 +1241,36 @@ private fun PlayerTopControls(
             }
         }
         PlayerIconButton(
-            icon = if (controlsLocked) PlayerIcon.LockClosed else PlayerIcon.LockOpen,
-            contentDescription = if (controlsLocked) "解锁面板" else "锁定面板",
+            icon = PlayerIcon.LockOpen,
+            contentDescription = "锁定面板",
             onClick = onToggleLock,
             sizeDp = buttonSize,
             iconSizeDp = iconSize
         )
-        PlayerIconButton(
-            icon = if (isLandscape) PlayerIcon.FullscreenExit else PlayerIcon.Fullscreen,
-            contentDescription = if (isLandscape) "竖屏" else "横屏",
-            onClick = onRotate,
-            sizeDp = buttonSize,
-            iconSizeDp = iconSize
-        )
+        Box {
+            PlayerIconButton(
+                icon = PlayerIcon.More,
+                contentDescription = "更多播放选项",
+                onClick = { onOptionsExpandedChange(true) },
+                sizeDp = buttonSize,
+                iconSizeDp = iconSize
+            )
+            DropdownMenu(expanded = optionsExpanded, onDismissRequest = { onOptionsExpandedChange(false) }) {
+                DropdownMenuItem(
+                    text = { Text("画面比例 · $resizeLabel") },
+                    onClick = {
+                        onOptionsExpandedChange(false)
+                        onCycleResize()
+                    }
+                )
+                if (trackMenuAvailable) {
+                    DropdownMenuItem(text = { Text("音轨和字幕") }, onClick = {
+                        onOptionsExpandedChange(false)
+                        onShowTracks()
+                    })
+                }
+            }
+        }
     }
 }
 
@@ -1247,6 +1284,7 @@ private fun CenterPlaybackControls(
         icon = PlayerIcon.Play,
         contentDescription = "播放",
         onClick = onTogglePlay,
+        containerColor = Color.Black.copy(alpha = 0.60f),
         sizeDp = if (isLandscape) 72 else 56,
         iconSizeDp = if (isLandscape) 38 else 30,
         modifier = modifier
@@ -1254,28 +1292,45 @@ private fun CenterPlaybackControls(
 }
 
 @Composable
+private fun PlayerGestureFeedback(preview: State<Long?>, duration: Long, message: String?, modifier: Modifier) {
+    val previewSeconds by remember(preview) { derivedStateOf { preview.value?.div(1_000L) } }
+    val text = previewSeconds?.let { "${formatPlaybackTime(it * 1_000L)} / ${formatPlaybackTime(duration)}" } ?: message
+    if (text != null) GestureMessage(text, modifier)
+}
+
+@Composable
+private fun PlayerPositionLabel(currentPosition: Long, preview: State<Long?>) {
+    val previewSeconds by remember(preview) { derivedStateOf { preview.value?.div(1_000L) } }
+    Text(
+        text = formatPlaybackTime(previewSeconds?.times(1_000L) ?: currentPosition),
+        color = Color.White,
+        style = MaterialTheme.typography.labelMedium,
+        fontFamily = FontFamily.Monospace
+    )
+}
+
+@Composable
 private fun PlayerBottomControls(
     currentPosition: Long,
+    seekPreview: State<Long?>,
     duration: Long,
     bufferedPercent: Int,
     playbackSpeed: Float,
     isPlaying: Boolean,
     speedMenuExpanded: Boolean,
-    trackMenuAvailable: Boolean,
-    resizeLabel: String,
     onSeekTo: (Long) -> Unit,
+    onPreviewSeek: (Long?) -> Unit,
     onTogglePlay: () -> Unit,
     onPrevious: () -> Unit,
     onNext: () -> Unit,
     onShowEpisodes: () -> Unit,
-    onShowTracks: () -> Unit,
-    onCycleResize: () -> Unit,
+    onRotate: () -> Unit,
     onSpeedMenuExpandedChange: (Boolean) -> Unit,
     onSelectSpeed: (Float) -> Unit,
     isLandscape: Boolean,
     modifier: Modifier = Modifier
 ) {
-    val buttonSize = if (isLandscape) 44 else 38
+    val buttonSize = if (isLandscape) 48 else 42
     val iconSize = if (isLandscape) 24 else 21
     Column(
         modifier = modifier,
@@ -1286,16 +1341,13 @@ private fun PlayerBottomControls(
             horizontalArrangement = Arrangement.spacedBy(if (isLandscape) 10.dp else 6.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Text(
-                text = "${formatPlaybackTime(currentPosition)} / ${formatPlaybackTime(duration)}",
-                color = Color.White,
-                style = MaterialTheme.typography.labelSmall
-            )
+            PlayerPositionLabel(currentPosition, seekPreview)
             Spacer(modifier = Modifier.weight(1f))
             Text(
-                text = "$bufferedPercent%",
-                color = Color.White.copy(alpha = 0.72f),
-                style = MaterialTheme.typography.labelSmall
+                text = formatPlaybackTime(duration),
+                color = Color.White.copy(alpha = 0.76f),
+                style = MaterialTheme.typography.labelMedium,
+                fontFamily = FontFamily.Monospace
             )
         }
 
@@ -1304,7 +1356,9 @@ private fun PlayerBottomControls(
             duration = duration,
             bufferedPercent = bufferedPercent,
             onSeekTo = onSeekTo,
-            modifier = Modifier.fillMaxWidth()
+            modifier = Modifier.fillMaxWidth(),
+            onPreviewSeek = onPreviewSeek,
+            previewPosition = seekPreview
         )
 
         Row(
@@ -1314,7 +1368,7 @@ private fun PlayerBottomControls(
         ) {
             PlayerIconButton(
                 icon = if (isPlaying) PlayerIcon.Pause else PlayerIcon.Play,
-                contentDescription = "播放或暂停",
+                contentDescription = if (isPlaying) "暂停播放" else "继续播放",
                 onClick = onTogglePlay,
                 sizeDp = buttonSize,
                 iconSizeDp = iconSize
@@ -1341,22 +1395,6 @@ private fun PlayerBottomControls(
                 sizeDp = buttonSize,
                 iconSizeDp = iconSize
             )
-            if (trackMenuAvailable) {
-                PlayerIconButton(
-                    icon = PlayerIcon.Tracks,
-                    contentDescription = "音轨和字幕",
-                    onClick = onShowTracks,
-                    sizeDp = buttonSize,
-                    iconSizeDp = iconSize
-                )
-            }
-            PlayerIconButton(
-                icon = PlayerIcon.AspectRatio,
-                contentDescription = "画面比例 $resizeLabel",
-                onClick = onCycleResize,
-                sizeDp = buttonSize,
-                iconSizeDp = iconSize
-            )
             Box {
                 SpeedButton(
                     text = formatSpeed(playbackSpeed),
@@ -1374,6 +1412,13 @@ private fun PlayerBottomControls(
                     }
                 }
             }
+            PlayerIconButton(
+                icon = if (isLandscape) PlayerIcon.FullscreenExit else PlayerIcon.Fullscreen,
+                contentDescription = if (isLandscape) "退出全屏" else "全屏",
+                onClick = onRotate,
+                sizeDp = buttonSize,
+                iconSizeDp = iconSize
+            )
         }
     }
 }
@@ -1485,52 +1530,67 @@ internal fun CompactPlayerProgressBar(
     duration: Long,
     bufferedPercent: Int,
     onSeekTo: (Long) -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    onPreviewSeek: (Long?) -> Unit = {},
+    previewPosition: State<Long?>? = null
 ) {
     val enabled = duration > 0L
-    val progressFraction = if (enabled) {
-        currentPosition.toFloat() / duration.toFloat()
-    } else {
-        0f
-    }.coerceIn(0f, 1f)
-    val bufferedFraction = (bufferedPercent / 100f).coerceIn(progressFraction, 1f)
+    val view = LocalView.current
+    val seekTo by rememberUpdatedState(onSeekTo)
+    val previewSeek by rememberUpdatedState(onPreviewSeek)
+    var scrubPosition by remember(duration) { mutableStateOf<Long?>(null) }
+    fun displayedPosition() = scrubPosition ?: previewPosition?.value ?: currentPosition
+    fun progressFraction() = if (enabled) (displayedPosition().toFloat() / duration).coerceIn(0f, 1f) else 0f
 
     Canvas(
         modifier = modifier
-            .height(20.dp)
+            .height(26.dp)
             .semantics {
                 contentDescription = "播放进度"
-                stateDescription = "${formatPlaybackTime(currentPosition)} / ${formatPlaybackTime(duration)}"
-                progressBarRangeInfo = ProgressBarRangeInfo(progressFraction, 0f..1f)
+                stateDescription = "${formatPlaybackTime(displayedPosition())} / ${formatPlaybackTime(duration)}"
+                progressBarRangeInfo = ProgressBarRangeInfo(progressFraction(), 0f..1f)
                 if (enabled) setProgress { fraction ->
                     onSeekTo((duration * fraction.coerceIn(0f, 1f)).toLong())
                     true
                 }
             }
-            .pointerInput(duration, enabled) {
+            .pointerInput(duration, view) {
                 if (!enabled) return@pointerInput
                 awaitEachGesture {
-                    val down = awaitFirstDown(requireUnconsumed = false)
-
-                    fun seekToX(x: Float) {
+                    val down = awaitFirstDown()
+                    down.consume()
+                    fun previewAtX(x: Float) {
                         val fraction = (x / size.width).coerceIn(0f, 1f)
-                        onSeekTo((duration * fraction).toLong())
+                        scrubPosition = (duration * fraction).toLong()
+                        previewSeek(scrubPosition)
                     }
-
-                    seekToX(down.position.x)
-                    while (true) {
-                        val event = awaitPointerEvent()
-                        val change = event.changes.firstOrNull { it.id == down.id } ?: event.changes.first()
-                        if (!change.pressed) break
-                        seekToX(change.position.x)
-                        change.consume()
+                    val restoreRefreshRate = view.requestInteractiveRefreshRate()
+                    try {
+                        previewAtX(down.position.x)
+                        while (true) {
+                            val event = awaitPointerEvent()
+                            val change = event.changes.firstOrNull { it.id == down.id } ?: break
+                            if (change.isConsumed || event.changes.count { it.pressed } > 1) break
+                            previewAtX(change.position.x)
+                            change.consume()
+                            if (!change.pressed) {
+                                scrubPosition?.let(seekTo)
+                                break
+                            }
+                        }
+                    } finally {
+                        scrubPosition = null
+                        previewSeek(null)
+                        restoreRefreshRate?.invoke()
                     }
                 }
             }
     ) {
+        val progressFraction = progressFraction()
+        val bufferedFraction = (bufferedPercent / 100f).coerceIn(progressFraction, 1f)
         val y = size.height / 2f
-        val trackWidth = 3.dp.toPx()
-        val thumbRadius = 4.dp.toPx()
+        val trackWidth = (if (scrubPosition == null) 3.dp else 5.dp).toPx()
+        val thumbRadius = (if (scrubPosition == null) 5.dp else 7.dp).toPx()
         val progressX = size.width * progressFraction
         val bufferedX = size.width * bufferedFraction
 
@@ -1549,7 +1609,7 @@ internal fun CompactPlayerProgressBar(
             cap = StrokeCap.Round
         )
         drawLine(
-            color = Color.White,
+            color = PlayerAccent,
             start = Offset(0f, y),
             end = Offset(progressX, y),
             strokeWidth = trackWidth,
@@ -1557,7 +1617,7 @@ internal fun CompactPlayerProgressBar(
         )
         if (enabled) {
             drawCircle(
-                color = Color.White,
+                color = PlayerAccent,
                 radius = thumbRadius,
                 center = Offset(progressX, y)
             )
@@ -1631,11 +1691,11 @@ private fun PlayerQueuePanel(
     selectedDetailIndex: Int,
     selectedPlaySourceIndex: Int,
     selectedEpisodeIndex: Int,
-    onOpenDrawer: () -> Unit,
     onSelectDetail: (Int) -> Unit,
     onSelectPlaySource: (Int) -> Unit,
     onSelectEpisode: (Int) -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    onDismiss: (() -> Unit)? = null
 ) {
     val detail = details.getOrNull(selectedDetailIndex) ?: return
     Column(modifier = modifier.fillMaxWidth()) {
@@ -1646,23 +1706,11 @@ private fun PlayerQueuePanel(
             horizontalArrangement = Arrangement.spacedBy(12.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Column(modifier = Modifier.weight(1f)) {
-                Text(
-                    text = detail.item.name,
-                    style = MaterialTheme.typography.titleMedium,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
-                Text(
-                    text = detail.displayPlaySourceLabel(selectedPlaySourceIndex),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
-            }
-            Button(onClick = onOpenDrawer) {
-                Text("选集")
+            Text("选集", Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
+            if (onDismiss != null) {
+                IconButton(onClick = onDismiss, modifier = Modifier.semantics { contentDescription = "关闭选集" }) {
+                    PlayerIconCanvas(PlayerIcon.Close, Modifier.size(24.dp))
+                }
             }
         }
 
@@ -1671,7 +1719,7 @@ private fun PlayerQueuePanel(
                 items = details.mapIndexed { index, sourceDetail ->
                     InstantTabItem(
                         id = "player-source-$index-${sourceDetail.item.key}",
-                        label = "${sourceDetail.item.sourceName} · ${sourceDetail.episodeSummary(if (index == selectedDetailIndex) selectedPlaySourceIndex else null)}"
+                        label = sourceDetail.item.sourceName
                     )
                 },
                 selectedIndex = selectedDetailIndex,
@@ -1680,22 +1728,24 @@ private fun PlayerQueuePanel(
             )
         }
 
-        InstantTabRow(
-            items = detail.playSources.mapIndexed { index, source ->
-                InstantTabItem("player-line-$index-${source.name}", detail.displayPlaySourceLabel(index))
-            },
-            selectedIndex = selectedPlaySourceIndex,
-            onSelected = onSelectPlaySource,
-            contentPadding = PaddingValues(horizontal = 16.dp)
-        )
+        if (detail.playSources.size > 1) {
+            InstantTabRow(
+                items = detail.playSources.mapIndexed { index, source ->
+                    InstantTabItem("player-line-$index-${source.name}", detail.displayPlaySourceLabel(index))
+                },
+                selectedIndex = selectedPlaySourceIndex,
+                onSelected = onSelectPlaySource,
+                contentPadding = PaddingValues(horizontal = 16.dp)
+            )
+        }
 
         val currentSource = detail.playSources.getOrNull(selectedPlaySourceIndex)
-        Text(detail.episodeSummary(selectedPlaySourceIndex), modifier = Modifier.padding(horizontal = 16.dp))
         EpisodePicker(
             episodes = currentSource?.episodes.orEmpty(),
             selectedIndex = selectedEpisodeIndex,
             onSelectEpisode = onSelectEpisode,
-            modifier = Modifier.fillMaxWidth().weight(1f).padding(12.dp)
+            modifier = Modifier.fillMaxWidth().weight(1f).padding(horizontal = 16.dp, vertical = 8.dp),
+            compact = true
         )
     }
 }
@@ -1712,7 +1762,6 @@ private fun EpisodeDrawer(
     onSelectPlaySource: (Int) -> Unit,
     onSelectEpisode: (Int) -> Unit
 ) {
-    val detail = details.getOrNull(selectedDetailIndex) ?: return
     Box(modifier = Modifier.fillMaxSize()) {
         Box(
             modifier = Modifier
@@ -1723,77 +1772,27 @@ private fun EpisodeDrawer(
         Surface(
             color = MaterialTheme.colorScheme.surface,
             contentColor = MaterialTheme.colorScheme.onSurface,
+            shape = if (isLandscape) RoundedCornerShape(topStart = 20.dp, bottomStart = 20.dp)
+            else RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp),
             tonalElevation = 6.dp,
             shadowElevation = 10.dp,
-            modifier = Modifier
-                .align(Alignment.CenterEnd)
-                .fillMaxHeight()
-                .fillMaxWidth(if (isLandscape) 0.42f else 0.88f)
-                .widthIn(max = 380.dp)
-                .systemBarsPadding()
-        ) {
-            Column(modifier = Modifier.fillMaxSize()) {
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 16.dp, vertical = 14.dp),
-                    horizontalArrangement = Arrangement.spacedBy(12.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Column(modifier = Modifier.weight(1f)) {
-                        Text(
-                            text = "线路与集数",
-                            style = MaterialTheme.typography.titleMedium,
-                            fontWeight = FontWeight.SemiBold
-                        )
-                        Text(
-                            text = detail.item.name,
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
-                        )
-                    }
-                    Button(onClick = onDismiss) {
-                        Text("关闭")
-                    }
-                }
-
-                if (details.size > 1) {
-                    InstantTabRow(
-                        items = details.mapIndexed { index, sourceDetail ->
-                            InstantTabItem(
-                                id = "drawer-source-$index-${sourceDetail.item.key}",
-                                label = "${sourceDetail.item.sourceName} · ${sourceDetail.episodeSummary(if (index == selectedDetailIndex) selectedPlaySourceIndex else null)}"
-                            )
-                        },
-                        selectedIndex = selectedDetailIndex,
-                        onSelected = onSelectDetail,
-                        contentPadding = PaddingValues(horizontal = 16.dp)
-                    )
-                    Spacer(modifier = Modifier.height(8.dp))
-                }
-
-                InstantTabRow(
-                    items = detail.playSources.mapIndexed { index, source ->
-                        InstantTabItem("drawer-line-$index-${source.name}", detail.displayPlaySourceLabel(index))
-                    },
-                    selectedIndex = selectedPlaySourceIndex,
-                    onSelected = onSelectPlaySource,
-                    contentPadding = PaddingValues(horizontal = 16.dp)
-                )
-
-                Spacer(modifier = Modifier.height(8.dp))
-
-                val currentSource = detail.playSources.getOrNull(selectedPlaySourceIndex)
-                Text(detail.episodeSummary(selectedPlaySourceIndex), modifier = Modifier.padding(horizontal = 16.dp))
-                EpisodePicker(
-                    episodes = currentSource?.episodes.orEmpty(),
-                    selectedIndex = selectedEpisodeIndex,
-                    onSelectEpisode = onSelectEpisode,
-                    modifier = Modifier.fillMaxWidth().weight(1f).padding(12.dp)
-                )
+            modifier = if (isLandscape) {
+                Modifier.align(Alignment.CenterEnd).width(360.dp).fillMaxHeight()
+            } else {
+                Modifier.align(Alignment.BottomCenter).fillMaxWidth().fillMaxHeight(0.66f)
             }
+        ) {
+            PlayerQueuePanel(
+                details = details,
+                selectedDetailIndex = selectedDetailIndex,
+                selectedPlaySourceIndex = selectedPlaySourceIndex,
+                selectedEpisodeIndex = selectedEpisodeIndex,
+                onSelectDetail = onSelectDetail,
+                onSelectPlaySource = onSelectPlaySource,
+                onSelectEpisode = onSelectEpisode,
+                modifier = Modifier.fillMaxSize().systemBarsPadding(),
+                onDismiss = onDismiss
+            )
         }
     }
 }
@@ -1805,10 +1804,11 @@ private fun PlayerIconButton(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     sizeDp: Int = 44,
-    iconSizeDp: Int = 24
+    iconSizeDp: Int = 24,
+    containerColor: Color = Color.Transparent
 ) {
     Surface(
-        color = Color.Transparent,
+        color = containerColor,
         contentColor = Color.White,
         shape = RoundedCornerShape((sizeDp / 2).dp),
         modifier = modifier
@@ -1862,8 +1862,8 @@ private fun PlayerIconCanvas(
     icon: PlayerIcon,
     modifier: Modifier = Modifier
 ) {
+    val color = LocalContentColor.current
     Canvas(modifier = modifier) {
-        val color = Color.White
         val w = size.width
         val h = size.height
         val stroke = Stroke(width = w * 0.085f, cap = StrokeCap.Round)
@@ -1909,26 +1909,14 @@ private fun PlayerIconCanvas(
                     drawLine(color, Offset(w * 0.42f, y), Offset(w * 0.8f, y), strokeWidth = stroke.width, cap = StrokeCap.Round)
                 }
             }
-            PlayerIcon.Tracks -> {
-                drawRoundRect(
-                    color = color,
-                    topLeft = Offset(w * 0.18f, h * 0.25f),
-                    size = Size(w * 0.64f, h * 0.5f),
-                    style = Stroke(width = stroke.width)
-                )
-                drawLine(color, Offset(w * 0.3f, h * 0.5f), Offset(w * 0.46f, h * 0.5f), strokeWidth = stroke.width, cap = StrokeCap.Round)
-                drawLine(color, Offset(w * 0.54f, h * 0.5f), Offset(w * 0.7f, h * 0.5f), strokeWidth = stroke.width, cap = StrokeCap.Round)
-                drawLine(color, Offset(w * 0.36f, h * 0.63f), Offset(w * 0.64f, h * 0.63f), strokeWidth = stroke.width, cap = StrokeCap.Round)
+            PlayerIcon.More -> {
+                repeat(3) { index ->
+                    drawCircle(color, w * 0.065f, Offset(w * 0.5f, h * (0.25f + index * 0.25f)))
+                }
             }
-            PlayerIcon.AspectRatio -> {
-                val l = w * 0.2f
-                val r = w * 0.8f
-                val t = h * 0.26f
-                val b = h * 0.74f
-                drawLine(color, Offset(l, t), Offset(w * 0.42f, t), strokeWidth = stroke.width, cap = StrokeCap.Round)
-                drawLine(color, Offset(l, t), Offset(l, h * 0.46f), strokeWidth = stroke.width, cap = StrokeCap.Round)
-                drawLine(color, Offset(r, b), Offset(w * 0.58f, b), strokeWidth = stroke.width, cap = StrokeCap.Round)
-                drawLine(color, Offset(r, b), Offset(r, h * 0.54f), strokeWidth = stroke.width, cap = StrokeCap.Round)
+            PlayerIcon.Close -> {
+                drawLine(color, Offset(w * 0.25f, h * 0.25f), Offset(w * 0.75f, h * 0.75f), strokeWidth = stroke.width, cap = StrokeCap.Round)
+                drawLine(color, Offset(w * 0.75f, h * 0.25f), Offset(w * 0.25f, h * 0.75f), strokeWidth = stroke.width, cap = StrokeCap.Round)
             }
             PlayerIcon.Fullscreen -> {
                 drawLine(color, Offset(w * 0.22f, h * 0.42f), Offset(w * 0.22f, h * 0.22f), strokeWidth = stroke.width, cap = StrokeCap.Round)
@@ -1958,7 +1946,8 @@ private fun PlayerIconCanvas(
                 val shackleTop = h * 0.18f
                 val shackleBottom = h * 0.48f
                 drawLine(color, Offset(shackleLeft, shackleBottom), Offset(shackleLeft, shackleTop), strokeWidth = stroke.width, cap = StrokeCap.Round)
-                drawLine(color, Offset(shackleRight, shackleTop), Offset(shackleRight, shackleBottom), strokeWidth = stroke.width, cap = StrokeCap.Round)
+                val rightBottom = if (icon == PlayerIcon.LockOpen) h * 0.34f else shackleBottom
+                drawLine(color, Offset(shackleRight, shackleTop), Offset(shackleRight, rightBottom), strokeWidth = stroke.width, cap = StrokeCap.Round)
                 drawLine(color, Offset(shackleLeft, shackleTop), Offset(shackleRight, shackleTop), strokeWidth = stroke.width, cap = StrokeCap.Round)
             }
         }
@@ -1973,7 +1962,7 @@ private fun GestureMessage(
     Surface(
         color = Color.Black.copy(alpha = 0.68f),
         contentColor = Color.White,
-        shape = RoundedCornerShape(8.dp),
+        shape = RoundedCornerShape(50),
         modifier = modifier
     ) {
         Text(
@@ -1984,121 +1973,6 @@ private fun GestureMessage(
     }
 }
 
-private fun Modifier.playerGestures(
-    controlsLocked: Boolean,
-    playbackSpeed: Float,
-    onToggleControls: () -> Unit,
-    onSeekBy: (Long) -> Unit,
-    onBrightnessDelta: (Float) -> Unit,
-    onVolumeDelta: (Float) -> Unit,
-    onLongPressBoost: (Boolean, Float) -> Unit
-): Modifier = pointerInput(controlsLocked, playbackSpeed) {
-    coroutineScope {
-        var pendingSingleTapJob: Job? = null
-        var lastTapTime = 0L
-        var lastTapPosition = Offset.Zero
-        val touchSlop = viewConfiguration.touchSlop
-        val doubleTapTimeout = viewConfiguration.doubleTapTimeoutMillis
-        val doubleTapDistance = 96.dp.toPx()
-
-        awaitEachGesture {
-            val down = awaitFirstDown(requireUnconsumed = false)
-            val containerSize = size
-            val start = down.position
-            var totalDrag = Offset.Zero
-            var adjustMode: AdjustMode? = null
-            var longPressTriggered = false
-            val originalSpeed = playbackSpeed
-            val longPressJob = if (!controlsLocked) {
-                launch {
-                    delay(viewConfiguration.longPressTimeoutMillis)
-                    if (adjustMode == null && totalDrag.getDistance() < touchSlop) {
-                        longPressTriggered = true
-                        onLongPressBoost(true, originalSpeed)
-                    }
-                }
-            } else {
-                null
-            }
-
-            while (true) {
-                val event = awaitPointerEvent()
-                val change = event.changes.firstOrNull { it.id == down.id } ?: event.changes.first()
-                if (!change.pressed) break
-
-                val delta = change.position - change.previousPosition
-                totalDrag += delta
-
-                if (
-                    adjustMode == null &&
-                    !longPressTriggered &&
-                    !controlsLocked &&
-                    abs(totalDrag.y) > touchSlop &&
-                    abs(totalDrag.y) > abs(totalDrag.x) * 1.2f
-                ) {
-                    adjustMode = if (start.x < containerSize.width / 2f) {
-                        AdjustMode.Brightness
-                    } else {
-                        AdjustMode.Volume
-                    }
-                    longPressJob?.cancel()
-                }
-
-                when (adjustMode) {
-                    AdjustMode.Brightness -> {
-                        onBrightnessDelta((-delta.y / containerSize.height).coerceIn(-0.08f, 0.08f))
-                        change.consume()
-                    }
-                    AdjustMode.Volume -> {
-                        onVolumeDelta((-delta.y / containerSize.height).coerceIn(-0.08f, 0.08f))
-                        change.consume()
-                    }
-                    null -> Unit
-                }
-            }
-
-            longPressJob?.cancel()
-
-            if (longPressTriggered) {
-                onLongPressBoost(false, originalSpeed)
-                return@awaitEachGesture
-            }
-
-            if (adjustMode != null || totalDrag.getDistance() > touchSlop) {
-                return@awaitEachGesture
-            }
-
-            val now = System.currentTimeMillis()
-            val isDoubleTap = now - lastTapTime <= doubleTapTimeout &&
-                (start - lastTapPosition).getDistance() <= doubleTapDistance
-
-            if (isDoubleTap) {
-                pendingSingleTapJob?.cancel()
-                lastTapTime = 0L
-                if (controlsLocked) {
-                    onToggleControls()
-                } else {
-                    val seekDelta = if (start.x < containerSize.width / 2f) -SEEK_STEP_MS else SEEK_STEP_MS
-                    onSeekBy(seekDelta)
-                }
-            } else {
-                lastTapTime = now
-                lastTapPosition = start
-                pendingSingleTapJob?.cancel()
-                pendingSingleTapJob = launch {
-                    delay(doubleTapTimeout)
-                    onToggleControls()
-                }
-            }
-        }
-    }
-}
-
-private enum class AdjustMode {
-    Brightness,
-    Volume
-}
-
 private enum class PlayerIcon {
     Back,
     Play,
@@ -2106,8 +1980,8 @@ private enum class PlayerIcon {
     SkipPrevious,
     SkipNext,
     Episodes,
-    Tracks,
-    AspectRatio,
+    More,
+    Close,
     Fullscreen,
     FullscreenExit,
     LockClosed,

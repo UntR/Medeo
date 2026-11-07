@@ -1,0 +1,25 @@
+{
+  "schemaVersion": 1,
+  "id": "wjzy",
+  "name": "无尽资源",
+  "kind": "cms",
+  "version": "1.0.0",
+  "apiLevel": 1,
+  "minAppVersion": 1,
+  "lastUpdate": 1793980800000,
+  "deprecated": false,
+  "defaultEnabled": true,
+  "tags": [
+    "movie",
+    "tv"
+  ],
+  "cms": {
+    "baseUrl": "https://api.wujinapi.me/api.php/provide/vod",
+    "listAc": "list",
+    "detailAc": "detail",
+    "format": "json"
+  },
+  "resolver": {
+    "type": "direct"
+  }
+}

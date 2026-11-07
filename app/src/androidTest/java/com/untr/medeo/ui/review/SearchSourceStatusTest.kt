@@ -7,7 +7,6 @@ import com.untr.medeo.data.api.SourceCatalog
 import com.untr.medeo.data.api.VodClientFactory
 import com.untr.medeo.data.local.SettingsStore
 import com.untr.medeo.data.repo.SearchRepository
-import kotlinx.coroutines.flow.last
 import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.runBlocking
 import okhttp3.OkHttpClient
@@ -39,7 +38,9 @@ class SearchSourceStatusTest {
                 .body(payload.toResponseBody("application/json".toMediaType())).build()
         }.build()
         val repository = SearchRepository(VodClientFactory(client, moshi), catalog)
-        val initial = repository.searchProgress("测试").last()
+        val initialUpdates = repository.searchProgress("测试").toList()
+        val initial = initialUpdates.last()
+        assertTrue(initialUpdates.zipWithNext().all { (a, b) -> a.completedSources <= b.completedSources })
         assertEquals(sources.size - 1, initial.failedSources)
         assertEquals(1, initial.results.size)
         val updates = repository.searchProgress("测试", loadMore = true).toList()
@@ -48,6 +49,7 @@ class SearchSourceStatusTest {
         assertEquals(sources.size, final.completedSources)
         assertEquals(sources.size - 1, final.failedSources)
         assertEquals(2, final.results.size)
+        assertTrue(updates.zipWithNext().all { (a, b) -> a.completedSources <= b.completedSources })
         assertTrue(updates.all { it.failedSources <= it.completedSources && it.completedSources <= it.totalSources })
     }
 }

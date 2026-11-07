@@ -5,15 +5,17 @@ import com.squareup.moshi.Json
 import com.squareup.moshi.JsonAdapter
 import com.squareup.moshi.JsonClass
 import com.squareup.moshi.Moshi
+import com.untr.medeo.data.local.AppSettings
+import com.untr.medeo.data.rule.RULE_ID
+import com.untr.medeo.data.rule.toRuleHttpUrl
+import com.untr.medeo.BuildConfig
 import javax.inject.Inject
 import javax.inject.Singleton
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
-import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 
-
-internal const val REMOTE_SOURCE_MANIFEST_ENABLED = false
 @Singleton
 class SourceCatalog @Inject constructor(
     private val settingsStore: SettingsStore,
@@ -22,57 +24,47 @@ class SourceCatalog @Inject constructor(
     private val manifestAdapter = moshi.adapter(RemoteSourceManifest::class.java)
 
     val sources: Flow<List<VodSource>> = settingsStore.settings
-        .map { settings ->
-            mergeSources(settings.remoteSourceManifestJson)
-        }
+        .map(::mergeSources)
+        .distinctUntilChanged()
 
     suspend fun sources(): List<VodSource> =
         sources.first()
 
     suspend fun enabledSources(): List<VodSource> {
         settingsStore.ensureSourceListVersion()
-        val enabledIds = settingsStore.enabledSourceIds()
-        return sources().filter { source -> source.id in enabledIds }
+        val settings = settingsStore.settings.first()
+        return mergeSources(settings).filter { source -> source.id in settings.enabledSourceIds }
     }
 
     suspend fun sourceById(sourceId: String): VodSource? =
         sources().firstOrNull { source -> source.id == sourceId }
 
     fun playbackPriority(sourceId: String): Int {
-        val explicitPriority = PLAYBACK_SOURCE_PRIORITY.indexOf(sourceId)
-        return if (explicitPriority >= 0) explicitPriority else PLAYBACK_SOURCE_PRIORITY.size
+        val builtin = settingsStore.builtinSources
+        val explicitPriority = builtin.indexOfFirst { it.id == sourceId }
+        return if (explicitPriority >= 0) explicitPriority else builtin.size
     }
 
-    private fun mergeSources(remoteManifestJson: String?): List<VodSource> {
-        return mergeVodSources(
-            builtinSources = BUILTIN_SOURCES,
-            remoteManifestJson = remoteManifestJson.takeIf {
-                REMOTE_SOURCE_MANIFEST_ENABLED
-            },
-            manifestAdapter = manifestAdapter
-        )
+    private fun mergeSources(settings: AppSettings): List<VodSource> {
+        val remote = settings.installedRules?.sources
+            ?: readLegacySources(settings.remoteSourceManifestJson, manifestAdapter)
+        val local = settings.localRules.mapNotNull { rule ->
+            runCatching { rule.toVodSource(BuildConfig.VERSION_CODE).copy(isLocal = true) }.getOrNull()
+        }
+        return mergeVodSources(settingsStore.builtinSources, remote + local)
     }
 }
-
 internal fun mergeVodSources(
     builtinSources: List<VodSource>,
-    remoteManifestJson: String?,
-    manifestAdapter: JsonAdapter<RemoteSourceManifest>
-): List<VodSource> {
-    val merged = linkedMapOf<String, VodSource>()
-    builtinSources.forEach { source -> merged[source.id] = source }
+    remoteSources: List<VodSource>
+): List<VodSource> = (builtinSources + remoteSources).associateBy { it.id }.values.toList()
 
-    val json = remoteManifestJson?.takeIf { it.isNotBlank() }
-    val remoteManifest = json?.let { rawJson ->
-        runCatching { manifestAdapter.fromJson(rawJson) }.getOrNull()
-    }
-    remoteManifest
-        ?.sources
-        ?.mapNotNull { dto -> dto.toVodSource() }
-        ?.forEach { source -> merged[source.id] = source }
-
-    return merged.values.toList()
-}
+internal fun readLegacySources(
+    json: String?,
+    adapter: JsonAdapter<RemoteSourceManifest>
+): List<VodSource> = json?.let { raw ->
+    runCatching { adapter.fromJson(raw) }.getOrNull()?.sources?.mapNotNull { it.toVodSource() }
+}.orEmpty()
 
 @JsonClass(generateAdapter = true)
 data class RemoteSourceManifest(
@@ -100,19 +92,17 @@ data class RemoteVodSource(
     fun toVodSource(): VodSource? {
         val cleanId = id.trim()
         val cleanName = name.trim()
-        val cleanBaseUrl = (baseUrl ?: camelBaseUrl).orEmpty().trim()
-        if (!SOURCE_ID_PATTERN.matches(cleanId) || cleanName.isBlank()) return null
-        if (cleanBaseUrl.toHttpUrlOrNull() == null) return null
+        val url = (baseUrl ?: camelBaseUrl).orEmpty().trim().toRuleHttpUrl()
+        if (!RULE_ID.matches(cleanId) || cleanName.isBlank()) return null
+        if (url == null || url.query != null) return null
 
         return VodSource(
             id = cleanId,
             name = cleanName,
-            baseUrl = cleanBaseUrl,
+            baseUrl = url.toString(),
             defaultEnabled = defaultEnabled ?: camelDefaultEnabled ?: false,
-            needsHttpsBypass = needsHttpsBypass ?: camelNeedsHttpsBypass ?: false
+            needsHttpsBypass = needsHttpsBypass ?: camelNeedsHttpsBypass ?: false,
+            isRemote = true
         )
     }
 }
-
-private val SOURCE_ID_PATTERN = Regex("[A-Za-z0-9_-]{2,32}")
-

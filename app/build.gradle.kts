@@ -31,6 +31,23 @@ plugins {
     alias(libs.plugins.hilt.plugin)
 }
 
+val ruleRepository = rootProject.layout.projectDirectory.dir("docs/rules")
+val bundledRuleIds = providers.fileContents(ruleRepository.file("builtin.txt")).asText
+    .map { contents -> contents.lineSequence().filter { it.isNotBlank() }.toList() }
+val bundledRuleAssets = tasks.register<Sync>("bundleCmsRules") {
+    inputs.property("bundledRuleIds", bundledRuleIds)
+    from(ruleRepository) {
+        include("builtin.txt")
+        include(bundledRuleIds.get().map { "cms/$it.json" })
+    }
+    doFirst {
+        bundledRuleIds.get().forEach { id ->
+            check(ruleRepository.file("cms/$id.json").asFile.isFile) { "Missing bundled CMS rule $id" }
+        }
+    }
+    into(layout.buildDirectory.dir("generated/bundledRuleAssets/medeo-rules"))
+}
+
 android {
     namespace = "com.untr.medeo"
     compileSdk = 36
@@ -39,8 +56,8 @@ android {
         applicationId = "com.untr.medeo"
         minSdk = 24
         targetSdk = 36
-        versionCode = 9
-        versionName = "v0.1.8"
+        versionCode = 10
+        versionName = "v0.2.0"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
@@ -79,6 +96,11 @@ android {
         compose = true
         buildConfig = true
     }
+    sourceSets.getByName("main").assets.srcDir(layout.buildDirectory.dir("generated/bundledRuleAssets"))
+}
+
+tasks.matching { it.name == "preBuild" }.configureEach {
+    dependsOn(bundledRuleAssets)
 }
 
 dependencies {

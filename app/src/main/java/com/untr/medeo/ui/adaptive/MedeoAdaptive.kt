@@ -11,6 +11,8 @@ import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 
+internal const val WideLayoutMinWidthDp = 600
+
 enum class MedeoWindowClass {
     Compact,
     Medium,
@@ -25,7 +27,7 @@ fun rememberMedeoWindowClass(): MedeoWindowClass {
     val widthDp = LocalConfiguration.current.screenWidthDp
     return when {
         widthDp >= 840 -> MedeoWindowClass.Expanded
-        widthDp >= 600 -> MedeoWindowClass.Medium
+        widthDp >= WideLayoutMinWidthDp -> MedeoWindowClass.Medium
         else -> MedeoWindowClass.Compact
     }
 }

@@ -18,13 +18,14 @@ class SourceHealthRepository @Inject constructor(
 ) {
     suspend fun test(source: VodSource): SourceHealthRecord {
         val result = probeSourceApi {
-            clientFactory.get(source).list(pg = 1)
+            clientFactory.get(source).list(source.baseUrl, pg = 1)
         }
         return SourceHealthRecord(
             sourceId = source.id,
             status = result.status,
             durationMs = result.durationMs,
-            checkedAt = System.currentTimeMillis()
+            checkedAt = System.currentTimeMillis(),
+            baseUrl = source.baseUrl
         ).also { settingsStore.setSourceHealth(it) }
     }
 }

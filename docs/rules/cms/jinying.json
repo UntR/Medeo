@@ -1,0 +1,25 @@
+{
+  "schemaVersion": 1,
+  "id": "jinying",
+  "name": "金鹰点播",
+  "kind": "cms",
+  "version": "1.0.0",
+  "apiLevel": 1,
+  "minAppVersion": 1,
+  "lastUpdate": 1793980800000,
+  "deprecated": false,
+  "defaultEnabled": false,
+  "tags": [
+    "movie",
+    "tv"
+  ],
+  "cms": {
+    "baseUrl": "https://jinyingzy.com/provide/vod",
+    "listAc": "list",
+    "detailAc": "detail",
+    "format": "json"
+  },
+  "resolver": {
+    "type": "direct"
+  }
+}

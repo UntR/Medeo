@@ -16,20 +16,42 @@ import com.untr.medeo.data.local.SettingsStore
 import com.untr.medeo.data.local.SourceHealthRecord
 import com.untr.medeo.data.repo.CacheManager
 import com.untr.medeo.data.repo.CacheUsage
-import com.untr.medeo.data.repo.SourceUpdateRepository
+import com.untr.medeo.data.repo.RuleDownloadException
+import com.untr.medeo.data.repo.RuleUpdatePreview
+import com.untr.medeo.data.repo.RuleUpdateRepository
+import com.untr.medeo.BuildConfig
+import com.untr.medeo.data.repo.AppRelease
+import com.untr.medeo.data.repo.AppUpdateRepository
+import com.untr.medeo.data.repo.isNewerStableRelease
+import android.content.ContentResolver
+import android.net.Uri
+import com.untr.medeo.data.rule.RuleSource
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import okio.buffer
+import okio.source
 import com.untr.medeo.data.repo.SourceHealthRepository
 import dagger.hilt.android.lifecycle.HiltViewModel
 import java.io.File
+import java.io.IOException
 import javax.inject.Inject
+import javax.net.ssl.SSLHandshakeException
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 
-data class SettingsUiState(
+internal data class SettingsUiState(
     val loading: Boolean = true,
     val settings: AppSettings? = null,
     val sources: List<VodSource> = emptyList(),
     val sourceManifestUrlDraft: String = "",
     val cacheUsage: CacheUsage? = null,
     val refreshingSources: Boolean = false,
+    val ruleUpdatePreview: RuleUpdatePreview? = null,
+    val ruleUpdateMessage: String? = null,
+    val checkingAppUpdate: Boolean = false,
+    val appUpdateMessage: String? = null,
+    val availableRelease: AppRelease? = null,
+    val localRuleImport: RuleSource? = null,
     val sourceHealth: Map<String, SourceHealthRecord> = emptyMap(),
     val testingSourceIds: Set<String> = emptySet(),
     val sourceHealthMessage: String? = null,
@@ -45,13 +67,15 @@ class SettingsViewModel @Inject constructor(
     private val settingsStore: SettingsStore,
     private val cacheManager: CacheManager,
     private val sourceCatalog: SourceCatalog,
-    private val sourceUpdateRepository: SourceUpdateRepository,
+    private val ruleUpdateRepository: RuleUpdateRepository,
     private val sourceHealthRepository: SourceHealthRepository,
+    private val appUpdateRepository: AppUpdateRepository,
     private val diagnosticLogger: DiagnosticLogger
 ) : ViewModel() {
-    var uiState by mutableStateOf(SettingsUiState())
+    internal var uiState by mutableStateOf(SettingsUiState())
         private set
     private var sourceManifestUrlDirty = false
+    private var localImportJson: String? = null
 
     init {
         viewModelScope.launch {
@@ -90,6 +114,36 @@ class SettingsViewModel @Inject constructor(
     fun setSourceEnabled(sourceId: String, enabled: Boolean) {
         viewModelScope.launch {
             settingsStore.setSourceEnabled(sourceId, enabled)
+        }
+    }
+
+    fun showUpdateMessage(message: String) {
+        uiState = uiState.copy(appUpdateMessage = message)
+    }
+
+    fun checkAppUpdate() {
+        if (uiState.checkingAppUpdate) return
+        uiState = uiState.copy(checkingAppUpdate = true, appUpdateMessage = null, availableRelease = null)
+        viewModelScope.launch {
+            try {
+                val release = appUpdateRepository.latestRelease()
+                val newer = isNewerStableRelease(BuildConfig.VERSION_NAME, release.tag)
+                uiState = uiState.copy(
+                    availableRelease = release.takeIf { newer },
+                    appUpdateMessage = if (newer) "发现新版本" else "当前已是最新版本"
+                )
+            } catch (error: CancellationException) {
+                throw error
+            } catch (error: Exception) {
+                val message = when (error) {
+                    is SSLHandshakeException -> "无法验证 GitHub 的连接证书，请检查手机的日期和时间后重试"
+                    is IOException, is IllegalArgumentException -> error.message
+                    else -> null
+                }
+                uiState = uiState.copy(appUpdateMessage = message ?: "检查更新失败，请稍后重试")
+            } finally {
+                uiState = uiState.copy(checkingAppUpdate = false)
+            }
         }
     }
 
@@ -141,36 +195,114 @@ class SettingsViewModel @Inject constructor(
 
     fun setSourceManifestUrlDraft(url: String) {
         sourceManifestUrlDirty = true
-        uiState = uiState.copy(sourceManifestUrlDraft = url)
+        uiState = uiState.copy(sourceManifestUrlDraft = url, ruleUpdatePreview = null, ruleUpdateMessage = null)
     }
 
     fun saveSourceManifestUrl() {
-        viewModelScope.launch {
+        runRuleAction {
             val url = uiState.sourceManifestUrlDraft.trim()
             settingsStore.setSourceManifestUrl(url)
             sourceManifestUrlDirty = false
-            uiState = uiState.copy(message = if (url.isBlank()) "云端源地址已清空" else "云端源地址已保存")
+            uiState = uiState.copy(
+                sourceManifestUrlDraft = url,
+                ruleUpdateMessage = if (url.isBlank()) "规则仓库地址已清空" else "规则仓库地址已保存"
+            )
         }
     }
 
-    fun refreshRemoteSources() {
-        viewModelScope.launch {
-            val url = uiState.sourceManifestUrlDraft.trim()
-            uiState = uiState.copy(refreshingSources = true, message = null)
-            settingsStore.setSourceManifestUrl(url)
+    fun checkRuleUpdates() {
+        runRuleAction {
+            val preview = ruleUpdateRepository.preview(uiState.sourceManifestUrlDraft)
+            uiState = uiState.copy(ruleUpdatePreview = preview)
+        }
+    }
+
+    fun dismissRuleUpdate() {
+        uiState = uiState.copy(ruleUpdatePreview = null)
+    }
+
+    fun applyRuleUpdate() {
+        val preview = uiState.ruleUpdatePreview ?: return
+        runRuleAction {
+            val count = ruleUpdateRepository.apply(preview)
             sourceManifestUrlDirty = false
-            val result = sourceUpdateRepository.refresh(url)
             uiState = uiState.copy(
-                refreshingSources = false,
-                message = result.message
+                sourceManifestUrlDraft = preview.url.toString(),
+                ruleUpdateMessage = "已安装 $count 条远端规则"
             )
         }
     }
 
     fun clearRemoteSources() {
+        runRuleAction {
+            ruleUpdateRepository.clearRemoteSources()
+            uiState = uiState.copy(ruleUpdateMessage = "远端规则已清除")
+        }
+    }
+
+    fun importRule(resolver: ContentResolver, uri: Uri) {
+        runRuleAction {
+            val json = withContext(Dispatchers.IO) {
+                requireNotNull(resolver.openInputStream(uri)) { "无法读取规则文件" }.source().buffer().use {
+                    require(!it.request(16 * 1024L + 1)) { "规则不能超过 16 KiB" }
+                    it.readUtf8()
+                }
+            }
+            val rule = ruleUpdateRepository.validateImport(json)
+            localImportJson = json
+            uiState = uiState.copy(localRuleImport = rule)
+        }
+    }
+
+    fun dismissLocalImport() {
+        localImportJson = null
+        uiState = uiState.copy(localRuleImport = null)
+    }
+
+    fun confirmLocalImport() {
+        val json = localImportJson ?: return
+        dismissLocalImport()
+        runRuleAction {
+            ruleUpdateRepository.importRule(json)
+            uiState = uiState.copy(ruleUpdateMessage = "本地规则已导入")
+        }
+    }
+
+    fun exportRule(source: VodSource, resolver: ContentResolver, uri: Uri) {
+        runRuleAction {
+            val json = ruleUpdateRepository.exportRule(source)
+            withContext(Dispatchers.IO) {
+                requireNotNull(resolver.openOutputStream(uri, "wt")) { "无法写入规则文件" }
+                    .bufferedWriter().use { it.write(json) }
+            }
+            uiState = uiState.copy(ruleUpdateMessage = "规则已导出")
+        }
+    }
+
+    fun removeLocalRule(sourceId: String) {
+        runRuleAction {
+            ruleUpdateRepository.removeLocalRule(sourceId)
+            uiState = uiState.copy(ruleUpdateMessage = "已删除本地覆盖")
+        }
+    }
+
+    private fun runRuleAction(action: suspend () -> Unit) {
+        if (uiState.refreshingSources) return
+        uiState = uiState.copy(refreshingSources = true, ruleUpdatePreview = null, ruleUpdateMessage = null)
         viewModelScope.launch {
-            sourceUpdateRepository.clearRemoteSources()
-            uiState = uiState.copy(message = "云端源缓存已清除")
+            try {
+                action()
+            } catch (error: CancellationException) {
+                throw error
+            } catch (error: Exception) {
+                val message = when (error) {
+                    is IllegalArgumentException, is RuleDownloadException -> error.message
+                    else -> null
+                }
+                uiState = uiState.copy(ruleUpdateMessage = message ?: "规则读取失败，请检查地址、网络和 JSON 格式")
+            } finally {
+                uiState = uiState.copy(refreshingSources = false)
+            }
         }
     }
 

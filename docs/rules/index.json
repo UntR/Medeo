@@ -1,0 +1,1269 @@
+{
+  "schemaVersion": 1,
+  "updatedAt": 1793980800000,
+  "rules": [
+    {
+      "id": "154-219-117-232-7224b3ee",
+      "name": "154.219.117.232:9981（HTTP）",
+      "kind": "cms",
+      "version": "1.0.0",
+      "apiLevel": 1,
+      "minAppVersion": 1,
+      "lastUpdate": 1793980800000,
+      "deprecated": false,
+      "tags": [],
+      "sha256": "efcb3a050edc7affe3531e529d5fa77f140eecc1e3af295e6a1849267a814bc0"
+    },
+    {
+      "id": "155api-com-48ce51e9",
+      "name": "155api.com",
+      "kind": "cms",
+      "version": "1.0.0",
+      "apiLevel": 1,
+      "minAppVersion": 1,
+      "lastUpdate": 1793980800000,
+      "deprecated": false,
+      "tags": [],
+      "sha256": "e2c64aebba6c41388c546272bec10ffca9ad32e04f7990e13f839b86ab87a2b5"
+    },
+    {
+      "id": "360zy",
+      "name": "360资源",
+      "kind": "cms",
+      "version": "1.0.0",
+      "apiLevel": 1,
+      "minAppVersion": 1,
+      "lastUpdate": 1793980800000,
+      "deprecated": false,
+      "tags": [
+        "movie",
+        "tv"
+      ],
+      "sha256": "3ca5323c625b8bb9d346243d40210c6e359a677710c1f32c61001aaaaab6de70"
+    },
+    {
+      "id": "394tv-com-d7d657d3",
+      "name": "www.394tv.com",
+      "kind": "cms",
+      "version": "1.0.0",
+      "apiLevel": 1,
+      "minAppVersion": 1,
+      "lastUpdate": 1793980800000,
+      "deprecated": false,
+      "tags": [],
+      "sha256": "9f78753f012510a59161063c1df66aeb1eb574ed909ebe9c0f1e3243a08c9483"
+    },
+    {
+      "id": "888dav-com-ce056d39",
+      "name": "www.888dav.com",
+      "kind": "cms",
+      "version": "1.0.0",
+      "apiLevel": 1,
+      "minAppVersion": 1,
+      "lastUpdate": 1793980800000,
+      "deprecated": false,
+      "tags": [],
+      "sha256": "a27cd34e1b59a84efa7deb78f2815e0c7662c27f7064526c509a107c3855653c"
+    },
+    {
+      "id": "91md-me-e32d325a",
+      "name": "91md.me（HTTP）",
+      "kind": "cms",
+      "version": "1.0.0",
+      "apiLevel": 1,
+      "minAppVersion": 1,
+      "lastUpdate": 1793980800000,
+      "deprecated": false,
+      "tags": [],
+      "sha256": "c33a5a3e8b1491002fa436ed38cab21fb67dd912ca437840998b69bd98d47965"
+    },
+    {
+      "id": "api-1080zyku-com-9be3d45f",
+      "name": "1080资源",
+      "kind": "cms",
+      "version": "1.0.0",
+      "apiLevel": 1,
+      "minAppVersion": 1,
+      "lastUpdate": 1793980800000,
+      "deprecated": false,
+      "tags": [],
+      "sha256": "97ab90c1afc91e44f9d96062b1f39da7035845c53104e465a2b0a50c31aa4ae6"
+    },
+    {
+      "id": "api-11bat-com-8dbdff81",
+      "name": "api.11bat.com（HTTP · XML）",
+      "kind": "cms",
+      "version": "1.0.0",
+      "apiLevel": 2,
+      "minAppVersion": 1,
+      "lastUpdate": 1793980800000,
+      "deprecated": false,
+      "tags": [],
+      "sha256": "c473b0c681037a112bd2d1a800d7e4eba7b5d028c4a5a12b63d7cd9524df490d"
+    },
+    {
+      "id": "api-apibdzy-com-59763684",
+      "name": "百度资源",
+      "kind": "cms",
+      "version": "1.0.0",
+      "apiLevel": 1,
+      "minAppVersion": 1,
+      "lastUpdate": 1793980800000,
+      "deprecated": false,
+      "tags": [],
+      "sha256": "154ee5bb193537340bfb97e72e97d0fd922ddd1f2edfa6bb24d57572c8d84fc9"
+    },
+    {
+      "id": "api-apibdzy-com-a641a992",
+      "name": "api.apibdzy.com（dbm3u8）",
+      "kind": "cms",
+      "version": "1.0.0",
+      "apiLevel": 1,
+      "minAppVersion": 1,
+      "lastUpdate": 1793980800000,
+      "deprecated": false,
+      "tags": [],
+      "sha256": "f45ebf053aa70b765202a08258e9de6d897f1e94e05d173b6735c1bae2d37fd0"
+    },
+    {
+      "id": "api-apilyzy-com-5b332b92",
+      "name": "api.apilyzy.com",
+      "kind": "cms",
+      "version": "1.0.0",
+      "apiLevel": 1,
+      "minAppVersion": 1,
+      "lastUpdate": 1793980800000,
+      "deprecated": false,
+      "tags": [],
+      "sha256": "48686b6e2679f766d1f4cd36befc8b02334722e9cec7f479de562faaaccb5edf"
+    },
+    {
+      "id": "api-ffzyapi-com-cceade94",
+      "name": "非凡影视",
+      "kind": "cms",
+      "version": "1.0.0",
+      "apiLevel": 1,
+      "minAppVersion": 1,
+      "lastUpdate": 1793980800000,
+      "deprecated": false,
+      "tags": [],
+      "sha256": "b7551280626c98dcefe31cbdd1e516a9359e84d24ad7211ceee9feae5c4a12ea"
+    },
+    {
+      "id": "api-guangsuapi-com-5b5a1a47",
+      "name": "api.guangsuapi.com（HTTP · gsm3u8）",
+      "kind": "cms",
+      "version": "1.0.0",
+      "apiLevel": 1,
+      "minAppVersion": 1,
+      "lastUpdate": 1793980800000,
+      "deprecated": false,
+      "tags": [],
+      "sha256": "d8341af838207b89cc6397dd1ab653f2257d47f1620a049b6bc357251ab209b4"
+    },
+    {
+      "id": "api-guangsuapi-com-9a8a6fa3",
+      "name": "api.guangsuapi.com（gsm3u8）",
+      "kind": "cms",
+      "version": "1.0.0",
+      "apiLevel": 1,
+      "minAppVersion": 1,
+      "lastUpdate": 1793980800000,
+      "deprecated": false,
+      "tags": [],
+      "sha256": "852b5b3879a45d63f8931f91b893ebfbfa32a98b30e1a026c88ae5650c949d23"
+    },
+    {
+      "id": "api-kuaifan-tv-61ae28ce",
+      "name": "快帆资源",
+      "kind": "cms",
+      "version": "1.0.0",
+      "apiLevel": 1,
+      "minAppVersion": 1,
+      "lastUpdate": 1793980800000,
+      "deprecated": false,
+      "tags": [],
+      "sha256": "fe9b9c7d34cfc602a754b34b739fc8b147405cb979c22472b1e06368d1569f28"
+    },
+    {
+      "id": "api-kudian70-com-9ac85009",
+      "name": "酷点资源",
+      "kind": "cms",
+      "version": "1.0.0",
+      "apiLevel": 1,
+      "minAppVersion": 1,
+      "lastUpdate": 1793980800000,
+      "deprecated": false,
+      "tags": [],
+      "sha256": "60f507a103c25b94b51cf8660faa56061617a95b531151760116f1e9a4442623"
+    },
+    {
+      "id": "api-sexnguon-com-f1755115",
+      "name": "api.sexnguon.com（HTTP）",
+      "kind": "cms",
+      "version": "1.0.0",
+      "apiLevel": 1,
+      "minAppVersion": 1,
+      "lastUpdate": 1793980800000,
+      "deprecated": false,
+      "tags": [],
+      "sha256": "3b7a418d594cb7b2bd08dad8399b651dc0d415ae931d3cb0aa391b65f1d987b8"
+    },
+    {
+      "id": "api-ukuapi-com-3d5f0961",
+      "name": "U酷资源",
+      "kind": "cms",
+      "version": "1.0.0",
+      "apiLevel": 1,
+      "minAppVersion": 1,
+      "lastUpdate": 1793980800000,
+      "deprecated": false,
+      "tags": [],
+      "sha256": "909c92c9e080fac423d983a756edde5fb804dd8654d235bdf648da9d2cc8a6fa"
+    },
+    {
+      "id": "api-xinlangapi-com-09ed7ed4",
+      "name": "api.xinlangapi.com（xlm3u8）",
+      "kind": "cms",
+      "version": "1.0.0",
+      "apiLevel": 1,
+      "minAppVersion": 1,
+      "lastUpdate": 1793980800000,
+      "deprecated": false,
+      "tags": [],
+      "sha256": "48def14187f012a973fb60395125ddf1616a6ee3c5e2d7453312d243d49de131"
+    },
+    {
+      "id": "api-yzzy-api-com-58d50e4c",
+      "name": "优质资源",
+      "kind": "cms",
+      "version": "1.0.0",
+      "apiLevel": 1,
+      "minAppVersion": 1,
+      "lastUpdate": 1793980800000,
+      "deprecated": false,
+      "tags": [],
+      "sha256": "3522ccbd4f4a858bb409f21bc4dcd6b7d33fc42319036e4fe82c685bc2732841"
+    },
+    {
+      "id": "api-zeqaht-com-fd46d564",
+      "name": "api.zeqaht.com",
+      "kind": "cms",
+      "version": "1.0.0",
+      "apiLevel": 1,
+      "minAppVersion": 1,
+      "lastUpdate": 1793980800000,
+      "deprecated": false,
+      "tags": [],
+      "sha256": "534d55ac736d7d8529617bd495572e7e9157a51951877d70d31be43b7552b90d"
+    },
+    {
+      "id": "apilj-com-803e2ec7",
+      "name": "apilj.com（HTTP · json）",
+      "kind": "cms",
+      "version": "1.0.0",
+      "apiLevel": 1,
+      "minAppVersion": 1,
+      "lastUpdate": 1793980800000,
+      "deprecated": false,
+      "tags": [],
+      "sha256": "c1b7a6913f65c6a201a35821395e745c69cd32ff9bd6d4b961ef038b368eb42d"
+    },
+    {
+      "id": "apilj-com-81da2cc2",
+      "name": "apilj.com（json）",
+      "kind": "cms",
+      "version": "1.0.0",
+      "apiLevel": 1,
+      "minAppVersion": 1,
+      "lastUpdate": 1793980800000,
+      "deprecated": false,
+      "tags": [],
+      "sha256": "1cce563675ad6915e17d779e162f85b929c1ea54cd7e3b02f803700c696f762f"
+    },
+    {
+      "id": "apittzy-com-9b55ebdb",
+      "name": "天腾资源?",
+      "kind": "cms",
+      "version": "1.0.0",
+      "apiLevel": 1,
+      "minAppVersion": 1,
+      "lastUpdate": 1793980800000,
+      "deprecated": false,
+      "tags": [],
+      "sha256": "5881b5006f21f714edbb25be21262b410278ca09f465c1f7b9aaadd63a57d7d4"
+    },
+    {
+      "id": "apiyutu-com-50b694fc",
+      "name": "apiyutu.com（XML）",
+      "kind": "cms",
+      "version": "1.0.0",
+      "apiLevel": 2,
+      "minAppVersion": 1,
+      "lastUpdate": 1793980800000,
+      "deprecated": false,
+      "tags": [],
+      "sha256": "cad2d69da51d7f55eb2d94834a2c5a7ba6706f84b23ef7ab960a1f0d1cc33530"
+    },
+    {
+      "id": "bfzyapi-com-8e529b20",
+      "name": "暴风资源",
+      "kind": "cms",
+      "version": "1.0.0",
+      "apiLevel": 1,
+      "minAppVersion": 1,
+      "lastUpdate": 1793980800000,
+      "deprecated": false,
+      "tags": [],
+      "sha256": "409ad6324cc695e0310bc429ee0b93b815b92b7f0dab47a72d24d0205ad4d7f0"
+    },
+    {
+      "id": "bt4-cc-d5184349",
+      "name": "bt4.cc（HTTP · mdm3u8）",
+      "kind": "cms",
+      "version": "1.0.0",
+      "apiLevel": 1,
+      "minAppVersion": 1,
+      "lastUpdate": 1793980800000,
+      "deprecated": false,
+      "tags": [],
+      "sha256": "74bded6744ca30c62c9c185a8f458daf54fb9a72e5068311583be45e725014fb"
+    },
+    {
+      "id": "caiji-kczyapi-com-4337e8b5",
+      "name": "caiji.kczyapi.com（kcm3u8）",
+      "kind": "cms",
+      "version": "1.0.0",
+      "apiLevel": 1,
+      "minAppVersion": 1,
+      "lastUpdate": 1793980800000,
+      "deprecated": false,
+      "tags": [],
+      "sha256": "73ad6d1ec2c20b13799af83dc515a5647e10c64ecd6bb961207dd8c54bfef3b8"
+    },
+    {
+      "id": "caiji-kczyapi-com-46a197ef",
+      "name": "快车资源",
+      "kind": "cms",
+      "version": "1.0.0",
+      "apiLevel": 1,
+      "minAppVersion": 1,
+      "lastUpdate": 1793980800000,
+      "deprecated": false,
+      "tags": [],
+      "sha256": "0366a9cda227c59c8dfba30f383696cad06b3503a240caf8183854d8de6a33f1"
+    },
+    {
+      "id": "caiji-maotaizy-cc-361de0f4",
+      "name": "茅台资源",
+      "kind": "cms",
+      "version": "1.0.0",
+      "apiLevel": 1,
+      "minAppVersion": 1,
+      "lastUpdate": 1793980800000,
+      "deprecated": false,
+      "tags": [],
+      "sha256": "c464ff52b578e5f34ddd76638120055d07f9b284582049b77b631ce6febd5e21"
+    },
+    {
+      "id": "caiji-qhzyapi-com-273b7037",
+      "name": "caiji.qhzyapi.com（qhm3u8）",
+      "kind": "cms",
+      "version": "1.0.0",
+      "apiLevel": 1,
+      "minAppVersion": 1,
+      "lastUpdate": 1793980800000,
+      "deprecated": false,
+      "tags": [],
+      "sha256": "39538bc0864a4f1c049bb44d0025a035a3408586001efd64a2b5c44a5f09de1e"
+    },
+    {
+      "id": "caiji-qhzyapi-com-6fc6c744",
+      "name": "清河资源?",
+      "kind": "cms",
+      "version": "1.0.0",
+      "apiLevel": 1,
+      "minAppVersion": 1,
+      "lastUpdate": 1793980800000,
+      "deprecated": false,
+      "tags": [],
+      "sha256": "973468fec92272902ddfdf7f97dfb30a492413f96d3123df8db6b68d110b7c58"
+    },
+    {
+      "id": "cj-ffzyapi-com-3251db16",
+      "name": "cj.ffzyapi.com（ffm3u8）",
+      "kind": "cms",
+      "version": "1.0.0",
+      "apiLevel": 1,
+      "minAppVersion": 1,
+      "lastUpdate": 1793980800000,
+      "deprecated": false,
+      "tags": [],
+      "sha256": "58b898cbc870a25a7715313819cdf4f70222e9918ef31bc9baf4763ba702c1ff"
+    },
+    {
+      "id": "cj-ffzyapi-com-7fcac110",
+      "name": "cj.ffzyapi.com（HTTP）",
+      "kind": "cms",
+      "version": "1.0.0",
+      "apiLevel": 1,
+      "minAppVersion": 1,
+      "lastUpdate": 1793980800000,
+      "deprecated": false,
+      "tags": [],
+      "sha256": "1cce6f913efbf59e3affb91580dde69f5ffaa11c6fd7a15fe59454d81f19460e"
+    },
+    {
+      "id": "cj-ffzyapi-com-a35ff044",
+      "name": "cj.ffzyapi.com（HTTP · XML）",
+      "kind": "cms",
+      "version": "1.0.0",
+      "apiLevel": 2,
+      "minAppVersion": 1,
+      "lastUpdate": 1793980800000,
+      "deprecated": false,
+      "tags": [],
+      "sha256": "c86d48d95f9c1bff29063f8bbd94c7229396ad966759b7984eb0bd18ece338db"
+    },
+    {
+      "id": "cj-lziapi-com-2789effa",
+      "name": "cj.lziapi.com（XML）",
+      "kind": "cms",
+      "version": "1.0.0",
+      "apiLevel": 2,
+      "minAppVersion": 1,
+      "lastUpdate": 1793980800000,
+      "deprecated": false,
+      "tags": [],
+      "sha256": "47a3907c59a7103308e93927314f1570d381d5207a6f6fee485a9e5308e794ce"
+    },
+    {
+      "id": "cj-lziapi-com-43979197",
+      "name": "cj.lziapi.com（lzm3u8）",
+      "kind": "cms",
+      "version": "1.0.0",
+      "apiLevel": 1,
+      "minAppVersion": 1,
+      "lastUpdate": 1793980800000,
+      "deprecated": false,
+      "tags": [],
+      "sha256": "810d54b1a52f5062be9938ad2a8a8d4e5adeaf59a264d16bdf553e302022a48a"
+    },
+    {
+      "id": "cj-lziapi-com-c9516047",
+      "name": "量子资源",
+      "kind": "cms",
+      "version": "1.0.0",
+      "apiLevel": 1,
+      "minAppVersion": 1,
+      "lastUpdate": 1793980800000,
+      "deprecated": false,
+      "tags": [],
+      "sha256": "2a3403731de4a6ec32dab21cc6b4fe757c12346899123f48c46811567e03398f"
+    },
+    {
+      "id": "cj-vodimg-top-a4022018",
+      "name": "cj.vodimg.top",
+      "kind": "cms",
+      "version": "1.0.0",
+      "apiLevel": 1,
+      "minAppVersion": 1,
+      "lastUpdate": 1793980800000,
+      "deprecated": false,
+      "tags": [],
+      "sha256": "c0cda1f5221f8e02087d1b538ba0f3b2799f353600b51cb6d5185f288d74f8ae"
+    },
+    {
+      "id": "ckzy-me-81f906d2",
+      "name": "CK资源",
+      "kind": "cms",
+      "version": "1.0.0",
+      "apiLevel": 1,
+      "minAppVersion": 1,
+      "lastUpdate": 1793980800000,
+      "deprecated": false,
+      "tags": [],
+      "sha256": "62b6075d1b924fb97c4a115a378f1f65e69b04caa05835270ce05a26afdd245f"
+    },
+    {
+      "id": "dbzy",
+      "name": "豆瓣资源",
+      "kind": "cms",
+      "version": "1.0.0",
+      "apiLevel": 1,
+      "minAppVersion": 1,
+      "lastUpdate": 1793980800000,
+      "deprecated": false,
+      "tags": [
+        "movie",
+        "tv"
+      ],
+      "sha256": "ab478cc1d57dce56aae1b12fdcdc6e565ceb343bf34626905b62d1ff32279666"
+    },
+    {
+      "id": "ddzy",
+      "name": "滴滴资源",
+      "kind": "cms",
+      "version": "1.0.0",
+      "apiLevel": 1,
+      "minAppVersion": 1,
+      "lastUpdate": 1793980800000,
+      "deprecated": false,
+      "tags": [
+        "movie",
+        "tv"
+      ],
+      "sha256": "c3e7df0811305b19fb7f1ae87bc2e6329b68e287c39a676d38bbff9fd903cee4"
+    },
+    {
+      "id": "dytt",
+      "name": "电影天堂",
+      "kind": "cms",
+      "version": "1.0.0",
+      "apiLevel": 1,
+      "minAppVersion": 1,
+      "lastUpdate": 1793980800000,
+      "deprecated": false,
+      "tags": [
+        "movie",
+        "tv"
+      ],
+      "sha256": "c78c14847b33be9ed24d95285c158d274abe4370478374edd7234720375103c4"
+    },
+    {
+      "id": "feifei67-com-83c6bde6",
+      "name": "菲菲资源（HTTP）",
+      "kind": "cms",
+      "version": "1.0.0",
+      "apiLevel": 1,
+      "minAppVersion": 1,
+      "lastUpdate": 1793980800000,
+      "deprecated": false,
+      "tags": [],
+      "sha256": "612812337408e16e585c4cc18e419f7c15f4e46427a8f140dfd5184bf85361a4"
+    },
+    {
+      "id": "feisuzyapi-com-276460f4",
+      "name": "www.feisuzyapi.com（fsm3u8）",
+      "kind": "cms",
+      "version": "1.0.0",
+      "apiLevel": 1,
+      "minAppVersion": 1,
+      "lastUpdate": 1793980800000,
+      "deprecated": false,
+      "tags": [],
+      "sha256": "c0979c64c5cbd9f7ea21c6e595f347f44a8cbacaaaf6ed70f6146b1ed8704c43"
+    },
+    {
+      "id": "feisuzyapi-com-3e74786c",
+      "name": "飞速资源",
+      "kind": "cms",
+      "version": "1.0.0",
+      "apiLevel": 1,
+      "minAppVersion": 1,
+      "lastUpdate": 1793980800000,
+      "deprecated": false,
+      "tags": [],
+      "sha256": "588aa44a1cbdbf5128d7f98f1d9f5a88c99243f0f7b7cf3b8c73341f86e14aec"
+    },
+    {
+      "id": "ffzy-tv-0ab094e0",
+      "name": "ffzy.tv（HTTP）",
+      "kind": "cms",
+      "version": "1.0.0",
+      "apiLevel": 1,
+      "minAppVersion": 1,
+      "lastUpdate": 1793980800000,
+      "deprecated": false,
+      "tags": [],
+      "sha256": "2b8e9ac3380cee1f59eeab3f292da9d507aa075ab2e3a29fe4917d236d608aa9"
+    },
+    {
+      "id": "ffzy-tv-3800a808",
+      "name": "ffzy.tv",
+      "kind": "cms",
+      "version": "1.0.0",
+      "apiLevel": 1,
+      "minAppVersion": 1,
+      "lastUpdate": 1793980800000,
+      "deprecated": false,
+      "tags": [],
+      "sha256": "f24f25631b79253d4f2f18a7fa52ff768aab30d88b1aad12d8145b76c72a7f8a"
+    },
+    {
+      "id": "fhapi9-com-78ae38d5",
+      "name": "fhapi9.com（HTTP）",
+      "kind": "cms",
+      "version": "1.0.0",
+      "apiLevel": 1,
+      "minAppVersion": 1,
+      "lastUpdate": 1793980800000,
+      "deprecated": false,
+      "tags": [],
+      "sha256": "d921c8c5ed5429f7509e00af9987a4fcea9403282a7e2348b3997901e1bc0adf"
+    },
+    {
+      "id": "gszy",
+      "name": "光速资源",
+      "kind": "cms",
+      "version": "1.0.0",
+      "apiLevel": 1,
+      "minAppVersion": 1,
+      "lastUpdate": 1793980800000,
+      "deprecated": false,
+      "tags": [
+        "movie",
+        "tv"
+      ],
+      "sha256": "4c9db9167f240e301d6d0c7cd8cc88e0dc9c796ed9bf55b24a1c15423ad9e213"
+    },
+    {
+      "id": "haiwaikan-com-19ca204d",
+      "name": "海外看",
+      "kind": "cms",
+      "version": "1.0.0",
+      "apiLevel": 1,
+      "minAppVersion": 1,
+      "lastUpdate": 1793980800000,
+      "deprecated": false,
+      "tags": [],
+      "sha256": "9175d00abffec749420f4c4fe6c7acea3f57b359f951477f140a00b34497382d"
+    },
+    {
+      "id": "hhzy",
+      "name": "豪华资源",
+      "kind": "cms",
+      "version": "1.0.0",
+      "apiLevel": 1,
+      "minAppVersion": 1,
+      "lastUpdate": 1793980800000,
+      "deprecated": false,
+      "tags": [
+        "movie",
+        "tv"
+      ],
+      "sha256": "07340b0ae6dc782c74245c97cc04b61c9007b1e1078d2308d6f17892ea5d26d7"
+    },
+    {
+      "id": "hhzyapi-com-9d92918f",
+      "name": "hhzyapi.com（hhm3u8）",
+      "kind": "cms",
+      "version": "1.0.0",
+      "apiLevel": 1,
+      "minAppVersion": 1,
+      "lastUpdate": 1793980800000,
+      "deprecated": false,
+      "tags": [],
+      "sha256": "1bba34640a8fe55bd97bf0c2de480b93cff5bcd13413c2b748fd0eb37c918dec"
+    },
+    {
+      "id": "hnzy",
+      "name": "红牛资源",
+      "kind": "cms",
+      "version": "1.0.0",
+      "apiLevel": 1,
+      "minAppVersion": 1,
+      "lastUpdate": 1793980800000,
+      "deprecated": false,
+      "tags": [
+        "movie",
+        "tv"
+      ],
+      "sha256": "0e702db1dcc8e84dfe44569abb67d1e3e66aded1a22c9873ba1b9df69d0c614a"
+    },
+    {
+      "id": "hongniuzy2-com-d1748edc",
+      "name": "www.hongniuzy2.com（hnm3u8）",
+      "kind": "cms",
+      "version": "1.0.0",
+      "apiLevel": 1,
+      "minAppVersion": 1,
+      "lastUpdate": 1793980800000,
+      "deprecated": false,
+      "tags": [],
+      "sha256": "1831bd4d32fd409ee28be7ed7996abce182c0cfa0d64b296899311be6a3f564c"
+    },
+    {
+      "id": "ikun",
+      "name": "iKun资源",
+      "kind": "cms",
+      "version": "1.0.0",
+      "apiLevel": 1,
+      "minAppVersion": 1,
+      "lastUpdate": 1793980800000,
+      "deprecated": false,
+      "tags": [
+        "movie",
+        "tv"
+      ],
+      "sha256": "91063bff625bd3ae60aaf2630049370871633c8d3bbe317e2d9155a833d8ae04"
+    },
+    {
+      "id": "iqyzy",
+      "name": "爱奇艺资源",
+      "kind": "cms",
+      "version": "1.0.0",
+      "apiLevel": 1,
+      "minAppVersion": 1,
+      "lastUpdate": 1793980800000,
+      "deprecated": false,
+      "tags": [
+        "movie",
+        "tv"
+      ],
+      "sha256": "847d921537b8ca3ff09a9f7ffa62f272b70339ad717b46f09bb5a67b23b2f1d4"
+    },
+    {
+      "id": "jingpin",
+      "name": "精品资源",
+      "kind": "cms",
+      "version": "1.0.0",
+      "apiLevel": 1,
+      "minAppVersion": 1,
+      "lastUpdate": 1793980800000,
+      "deprecated": false,
+      "tags": [
+        "movie",
+        "tv"
+      ],
+      "sha256": "7b9388c6ec5a7451b215ae2b2c6eb687be5ff702c19381358ed9e806030b2d37"
+    },
+    {
+      "id": "jinying",
+      "name": "金鹰点播",
+      "kind": "cms",
+      "version": "1.0.0",
+      "apiLevel": 1,
+      "minAppVersion": 1,
+      "lastUpdate": 1793980800000,
+      "deprecated": false,
+      "tags": [
+        "movie",
+        "tv"
+      ],
+      "sha256": "fc10ee3e91a9a23c63b3555ead67dd8483898c92fa3b6ca020aa643084fcef29"
+    },
+    {
+      "id": "jinyingzy-com-63ede4af",
+      "name": "jinyingzy.com（jinyingm3u8）",
+      "kind": "cms",
+      "version": "1.0.0",
+      "apiLevel": 1,
+      "minAppVersion": 1,
+      "lastUpdate": 1793980800000,
+      "deprecated": false,
+      "tags": [],
+      "sha256": "4e3190221253bd9798d36b60dac1854da1e04cad70438d0a5c78a69fd35da3a7"
+    },
+    {
+      "id": "jinyingzy-com-ddda44ab",
+      "name": "金鹰点播",
+      "kind": "cms",
+      "version": "1.0.0",
+      "apiLevel": 1,
+      "minAppVersion": 1,
+      "lastUpdate": 1793980800000,
+      "deprecated": false,
+      "tags": [],
+      "sha256": "6a0688e84b3f7c20468334c077d871b192feed8cc8f8f6db1478d70f299143c6"
+    },
+    {
+      "id": "jkunzyapi-com-d8eca036",
+      "name": "jkunzyapi.com",
+      "kind": "cms",
+      "version": "1.0.0",
+      "apiLevel": 1,
+      "minAppVersion": 1,
+      "lastUpdate": 1793980800000,
+      "deprecated": false,
+      "tags": [],
+      "sha256": "85f4c7f9e8f0307238bce00b75932803d7c0a6ac58a71e491a1f103792f75076"
+    },
+    {
+      "id": "json-heimuer-xyz-3b0a8bf2",
+      "name": "json.heimuer.xyz",
+      "kind": "cms",
+      "version": "1.0.0",
+      "apiLevel": 1,
+      "minAppVersion": 1,
+      "lastUpdate": 1793980800000,
+      "deprecated": false,
+      "tags": [],
+      "sha256": "5a36467dfd5653baf908bb7d284f78c24af0d4a661fed5459e1c2322aa3704cc"
+    },
+    {
+      "id": "json-heimuer-xyz-894c34e7",
+      "name": "json.heimuer.xyz（json）",
+      "kind": "cms",
+      "version": "1.0.0",
+      "apiLevel": 1,
+      "minAppVersion": 1,
+      "lastUpdate": 1793980800000,
+      "deprecated": false,
+      "tags": [],
+      "sha256": "2ea7e21570363edcaf8c6d5ba016873871d92be8203d542389cb59164bd6db6b"
+    },
+    {
+      "id": "jszy",
+      "name": "极速资源",
+      "kind": "cms",
+      "version": "1.0.0",
+      "apiLevel": 1,
+      "minAppVersion": 1,
+      "lastUpdate": 1793980800000,
+      "deprecated": false,
+      "tags": [
+        "movie",
+        "tv"
+      ],
+      "sha256": "5c5a1aaf72b7cd911674ba3761a34380de11fd52568d103d171454857243e7c1"
+    },
+    {
+      "id": "jszyapi-com-653ea81b",
+      "name": "jszyapi.com（jsm3u8）",
+      "kind": "cms",
+      "version": "1.0.0",
+      "apiLevel": 1,
+      "minAppVersion": 1,
+      "lastUpdate": 1793980800000,
+      "deprecated": false,
+      "tags": [],
+      "sha256": "a498bb9ebc575645dde8da22b1238eec074d3abd14a2675ceb64bb7afbd580bf"
+    },
+    {
+      "id": "kkzy-me-82f96e77",
+      "name": "快看资源",
+      "kind": "cms",
+      "version": "1.0.0",
+      "apiLevel": 1,
+      "minAppVersion": 1,
+      "lastUpdate": 1793980800000,
+      "deprecated": false,
+      "tags": [],
+      "sha256": "7c2f7459bbb8b977df6875ad3ea9b86f1bb41959777944a0aa9cae915ee7244f"
+    },
+    {
+      "id": "lanjing",
+      "name": "蓝鲸资源",
+      "kind": "cms",
+      "version": "1.0.0",
+      "apiLevel": 1,
+      "minAppVersion": 1,
+      "lastUpdate": 1793980800000,
+      "deprecated": false,
+      "tags": [
+        "movie",
+        "tv"
+      ],
+      "sha256": "48f43fd9e5aacea3fca5d15e48245a4e73ab1cb7ab260c88e4fb3e4ce52e47a1"
+    },
+    {
+      "id": "lbapiby-com-3f07fdd0",
+      "name": "lbapiby.com（HTTP · XML）",
+      "kind": "cms",
+      "version": "1.0.0",
+      "apiLevel": 2,
+      "minAppVersion": 1,
+      "lastUpdate": 1793980800000,
+      "deprecated": false,
+      "tags": [],
+      "sha256": "f7602563172f235cf91f5b3935d7df8a9942d3939b5734644a4b31d456a59e20"
+    },
+    {
+      "id": "lebo",
+      "name": "乐播资源",
+      "kind": "cms",
+      "version": "1.0.0",
+      "apiLevel": 1,
+      "minAppVersion": 1,
+      "lastUpdate": 1793980800000,
+      "deprecated": false,
+      "tags": [
+        "movie",
+        "tv"
+      ],
+      "sha256": "39f36cca2357c522c920bda91854ca37b151c581ae4555c0c3798307c7dfa0d0"
+    },
+    {
+      "id": "leshiapi-com-ebc63226",
+      "name": "乐视资源?",
+      "kind": "cms",
+      "version": "1.0.0",
+      "apiLevel": 1,
+      "minAppVersion": 1,
+      "lastUpdate": 1793980800000,
+      "deprecated": false,
+      "tags": [],
+      "sha256": "fd9c31836fe30cd8c5ea5c2f1ce45e4289754667b581ab83b026a4eda14954d2"
+    },
+    {
+      "id": "m3u8-apiyhzy-com-5c413d55",
+      "name": "樱花资源",
+      "kind": "cms",
+      "version": "1.0.0",
+      "apiLevel": 1,
+      "minAppVersion": 1,
+      "lastUpdate": 1793980800000,
+      "deprecated": false,
+      "tags": [],
+      "sha256": "89841173512eb6713cb4c9d3be9276b2bab405dbf991179092e6d6f7c7100b43"
+    },
+    {
+      "id": "madouse-la-39e2baa3",
+      "name": "madouse.la（HTTP）",
+      "kind": "cms",
+      "version": "1.0.0",
+      "apiLevel": 1,
+      "minAppVersion": 1,
+      "lastUpdate": 1793980800000,
+      "deprecated": false,
+      "tags": [],
+      "sha256": "a924df940d270c4af228a00c2135c7d2bbf7da05659a568e2cdfefaad066c134"
+    },
+    {
+      "id": "maoyan",
+      "name": "猫眼资源",
+      "kind": "cms",
+      "version": "1.0.0",
+      "apiLevel": 1,
+      "minAppVersion": 1,
+      "lastUpdate": 1793980800000,
+      "deprecated": false,
+      "tags": [
+        "movie",
+        "tv"
+      ],
+      "sha256": "0e0f4489112334b4e0cf33b44f761b6f91d441fb071c6512fe73d27cc8de0d88"
+    },
+    {
+      "id": "mdzy",
+      "name": "魔都资源",
+      "kind": "cms",
+      "version": "1.0.0",
+      "apiLevel": 1,
+      "minAppVersion": 1,
+      "lastUpdate": 1793980800000,
+      "deprecated": false,
+      "tags": [
+        "movie",
+        "tv"
+      ],
+      "sha256": "678407baf0d39d89d68fd7ad60ad5e380eb0b7b3809c22335d9839a31832471a"
+    },
+    {
+      "id": "mgzyz1-com-9df8bcaf",
+      "name": "蘑菇资源",
+      "kind": "cms",
+      "version": "1.0.0",
+      "apiLevel": 1,
+      "minAppVersion": 1,
+      "lastUpdate": 1793980800000,
+      "deprecated": false,
+      "tags": [],
+      "sha256": "bda8e8af3318c779a9d404e8ad44d0a29e40f9bc745cab5c8b6b5c8ac2e01c63"
+    },
+    {
+      "id": "mozhuazy-com-614c4eac",
+      "name": "魔爪资源",
+      "kind": "cms",
+      "version": "1.0.0",
+      "apiLevel": 1,
+      "minAppVersion": 1,
+      "lastUpdate": 1793980800000,
+      "deprecated": false,
+      "tags": [],
+      "sha256": "ad5515ccee3f8ffd8bfc76ef9db5ab5be78c5f77397bf0f969e23be09f340421"
+    },
+    {
+      "id": "plzy",
+      "name": "飘零资源",
+      "kind": "cms",
+      "version": "1.0.0",
+      "apiLevel": 1,
+      "minAppVersion": 1,
+      "lastUpdate": 1793980800000,
+      "deprecated": false,
+      "tags": [
+        "movie",
+        "tv"
+      ],
+      "sha256": "ec9ad5ba484e9bf132708d79848ca96087ea3f4ca499778071296b13e21f1270"
+    },
+    {
+      "id": "rycj",
+      "name": "如意资源",
+      "kind": "cms",
+      "version": "1.0.0",
+      "apiLevel": 1,
+      "minAppVersion": 1,
+      "lastUpdate": 1793980800000,
+      "deprecated": false,
+      "tags": [
+        "movie",
+        "tv"
+      ],
+      "sha256": "605a2aaeca0b6e65361ecb0ce3fc03713153707790fcc303433c004d34ab4b43"
+    },
+    {
+      "id": "sbzy",
+      "name": "速博资源",
+      "kind": "cms",
+      "version": "1.0.0",
+      "apiLevel": 1,
+      "minAppVersion": 1,
+      "lastUpdate": 1793980800000,
+      "deprecated": false,
+      "tags": [
+        "movie",
+        "tv"
+      ],
+      "sha256": "d996cb96819d0d1607d6f86e637a1bf52c40b7e41d08099c410ceb9723e4ba4a"
+    },
+    {
+      "id": "sewozyapi-com-84c92495",
+      "name": "sewozyapi.com",
+      "kind": "cms",
+      "version": "1.0.0",
+      "apiLevel": 1,
+      "minAppVersion": 1,
+      "lastUpdate": 1793980800000,
+      "deprecated": false,
+      "tags": [],
+      "sha256": "18b69292f59758700181d771cdf62155bcf20e9b865c449b66c0b71d49352f03"
+    },
+    {
+      "id": "shayu",
+      "name": "鲨鱼资源",
+      "kind": "cms",
+      "version": "1.0.0",
+      "apiLevel": 1,
+      "minAppVersion": 1,
+      "lastUpdate": 1793980800000,
+      "deprecated": false,
+      "tags": [
+        "movie",
+        "tv"
+      ],
+      "sha256": "cdb33869bfe2744672b557de43157ef30790ab7b0f0636cd57cdd191c4662ecc"
+    },
+    {
+      "id": "slapibf-com-fda1dce1",
+      "name": "闪播资源?",
+      "kind": "cms",
+      "version": "1.0.0",
+      "apiLevel": 1,
+      "minAppVersion": 1,
+      "lastUpdate": 1793980800000,
+      "deprecated": false,
+      "tags": [],
+      "sha256": "dc27d4145c68830881690fa5a1167ec5aad1d812f603e32861e68083db91f5ac"
+    },
+    {
+      "id": "subocaiji-com-10eecc40",
+      "name": "subocaiji.com（subm3u8）",
+      "kind": "cms",
+      "version": "1.0.0",
+      "apiLevel": 1,
+      "minAppVersion": 1,
+      "lastUpdate": 1793980800000,
+      "deprecated": false,
+      "tags": [],
+      "sha256": "98ca1ccf90b3dee2fb4f3c9d73beeb7c2a83e3223f48c025b6a8a8a63efc2b40"
+    },
+    {
+      "id": "suibo",
+      "name": "速播资源",
+      "kind": "cms",
+      "version": "1.0.0",
+      "apiLevel": 1,
+      "minAppVersion": 1,
+      "lastUpdate": 1793980800000,
+      "deprecated": false,
+      "tags": [
+        "movie",
+        "tv"
+      ],
+      "sha256": "cca9efbe56d932c88588c73127c434054384e4e7a6c97dc31d49fdf6b6877711"
+    },
+    {
+      "id": "suoniapi-com-1abe18a0",
+      "name": "suoniapi.com（XML）",
+      "kind": "cms",
+      "version": "1.0.0",
+      "apiLevel": 2,
+      "minAppVersion": 1,
+      "lastUpdate": 1793980800000,
+      "deprecated": false,
+      "tags": [],
+      "sha256": "743b8a60d10f38a30e986d03a41e14336bf41727ece222eab68ac44c63faf01a"
+    },
+    {
+      "id": "suoniapi-com-3c340030",
+      "name": "索鸟资源",
+      "kind": "cms",
+      "version": "1.0.0",
+      "apiLevel": 1,
+      "minAppVersion": 1,
+      "lastUpdate": 1793980800000,
+      "deprecated": false,
+      "tags": [],
+      "sha256": "3172d1fa4ad77e428a80e7266a07a6abc954fbc2de58ed3e713f36719853e392"
+    },
+    {
+      "id": "tyyszy-com-80e01e4f",
+      "name": "tyyszy.com（HTTP）",
+      "kind": "cms",
+      "version": "1.0.0",
+      "apiLevel": 1,
+      "minAppVersion": 1,
+      "lastUpdate": 1793980800000,
+      "deprecated": false,
+      "tags": [],
+      "sha256": "ea5e4245f803580be9a72056d0c6b022113cc49682dc0576a9c056a4daa1b5bc"
+    },
+    {
+      "id": "tyyszy-com-fb18c630",
+      "name": "天涯资源",
+      "kind": "cms",
+      "version": "1.0.0",
+      "apiLevel": 1,
+      "minAppVersion": 1,
+      "lastUpdate": 1793980800000,
+      "deprecated": false,
+      "tags": [],
+      "sha256": "2d8a2250b38c85b15ed87fa4b0066a123848b0bc7cc8f44925b4f250f90b0858"
+    },
+    {
+      "id": "vnzyz-com-a7895247",
+      "name": "微娜资源?",
+      "kind": "cms",
+      "version": "1.0.0",
+      "apiLevel": 1,
+      "minAppVersion": 1,
+      "lastUpdate": 1793980800000,
+      "deprecated": false,
+      "tags": [],
+      "sha256": "c4e0122e54398a5ef6ea09f5630f1e646b3f099c32ef6d3b02bbb99999f42c15"
+    },
+    {
+      "id": "vs-okcdn100-top-c67008c6",
+      "name": "vs.okcdn100.top",
+      "kind": "cms",
+      "version": "1.0.0",
+      "apiLevel": 1,
+      "minAppVersion": 1,
+      "lastUpdate": 1793980800000,
+      "deprecated": false,
+      "tags": [],
+      "sha256": "6fc93f4c4e55c0e845e709ea2e6fe0128137c3c9f6454f149c46981b24f70272"
+    },
+    {
+      "id": "wjzy",
+      "name": "无尽资源",
+      "kind": "cms",
+      "version": "1.0.0",
+      "apiLevel": 1,
+      "minAppVersion": 1,
+      "lastUpdate": 1793980800000,
+      "deprecated": false,
+      "tags": [
+        "movie",
+        "tv"
+      ],
+      "sha256": "ef77fb46a8a80cf5358c381e9819a254cb4a38d3139d21252f2b4040e439e679"
+    },
+    {
+      "id": "wolongzyw-com-31c573e6",
+      "name": "卧龙资源",
+      "kind": "cms",
+      "version": "1.0.0",
+      "apiLevel": 1,
+      "minAppVersion": 1,
+      "lastUpdate": 1793980800000,
+      "deprecated": false,
+      "tags": [],
+      "sha256": "82eb03a565356e5d76d6db48b24d1976f33eb0fbb91abf8f8cbf4c2ec3734841"
+    },
+    {
+      "id": "wwzy-tv-16fa88cc",
+      "name": "旺旺短剧",
+      "kind": "cms",
+      "version": "1.0.0",
+      "apiLevel": 1,
+      "minAppVersion": 1,
+      "lastUpdate": 1793980800000,
+      "deprecated": false,
+      "tags": [],
+      "sha256": "16703df760ebd0fee9476f427d4019dab4fdc443699ac9130b514c9eb595464f"
+    },
+    {
+      "id": "xlzy",
+      "name": "新浪资源",
+      "kind": "cms",
+      "version": "1.0.0",
+      "apiLevel": 1,
+      "minAppVersion": 1,
+      "lastUpdate": 1793980800000,
+      "deprecated": false,
+      "tags": [
+        "movie",
+        "tv"
+      ],
+      "sha256": "6f561185d82fe3c92929272da111e086346a5e7e87ae38fbe359c992ffe1d174"
+    },
+    {
+      "id": "yutu",
+      "name": "玉兔资源",
+      "kind": "cms",
+      "version": "1.0.0",
+      "apiLevel": 1,
+      "minAppVersion": 1,
+      "lastUpdate": 1793980800000,
+      "deprecated": false,
+      "tags": [
+        "movie",
+        "tv"
+      ],
+      "sha256": "578009bfee4cfc17b328d34672ec7dfb97f1e9265fcfa3a639d45fa987741661"
+    },
+    {
+      "id": "zdzy",
+      "name": "最大资源",
+      "kind": "cms",
+      "version": "1.0.0",
+      "apiLevel": 1,
+      "minAppVersion": 1,
+      "lastUpdate": 1793980800000,
+      "deprecated": false,
+      "tags": [
+        "movie",
+        "tv"
+      ],
+      "sha256": "411d0718d73681c8d5633c1e8954ad63b8857443177a5913fa5da716a1017236"
+    },
+    {
+      "id": "zy-jinchancaiji-com-72213f24",
+      "name": "金蝉资源",
+      "kind": "cms",
+      "version": "1.0.0",
+      "apiLevel": 1,
+      "minAppVersion": 1,
+      "lastUpdate": 1793980800000,
+      "deprecated": false,
+      "tags": [],
+      "sha256": "372e94600c6864f30294ffcdd18d6baed2e8c2841a63f95a6ffcdb48f070a268"
+    },
+    {
+      "id": "zzrhgg-com-f99ac451",
+      "name": "www.zzrhgg.com（HTTP）",
+      "kind": "cms",
+      "version": "1.0.0",
+      "apiLevel": 1,
+      "minAppVersion": 1,
+      "lastUpdate": 1793980800000,
+      "deprecated": false,
+      "tags": [],
+      "sha256": "e81f975fe42c51dff70d952f29962b82da393634e511f618df64de5b4fe2b4ca"
+    }
+  ]
+}

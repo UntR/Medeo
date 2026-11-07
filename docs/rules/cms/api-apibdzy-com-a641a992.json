@@ -1,0 +1,22 @@
+{
+  "schemaVersion": 1,
+  "id": "api-apibdzy-com-a641a992",
+  "name": "api.apibdzy.com（dbm3u8）",
+  "kind": "cms",
+  "version": "1.0.0",
+  "apiLevel": 1,
+  "minAppVersion": 1,
+  "lastUpdate": 1793980800000,
+  "deprecated": false,
+  "defaultEnabled": false,
+  "tags": [],
+  "cms": {
+    "baseUrl": "https://api.apibdzy.com/api.php/provide/vod/from/dbm3u8",
+    "listAc": "list",
+    "detailAc": "detail",
+    "format": "json"
+  },
+  "resolver": {
+    "type": "direct"
+  }
+}

@@ -1,0 +1,22 @@
+{
+  "schemaVersion": 1,
+  "id": "json-heimuer-xyz-894c34e7",
+  "name": "json.heimuer.xyz（json）",
+  "kind": "cms",
+  "version": "1.0.0",
+  "apiLevel": 1,
+  "minAppVersion": 1,
+  "lastUpdate": 1793980800000,
+  "deprecated": false,
+  "defaultEnabled": false,
+  "tags": [],
+  "cms": {
+    "baseUrl": "https://json.heimuer.xyz/api.php/provide/vod/at/json",
+    "listAc": "list",
+    "detailAc": "detail",
+    "format": "json"
+  },
+  "resolver": {
+    "type": "direct"
+  }
+}

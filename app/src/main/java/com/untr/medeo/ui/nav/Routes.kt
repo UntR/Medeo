@@ -11,6 +11,9 @@ object Routes {
     const val HISTORY = "history"
     const val FAVORITES = "favorites"
     const val SETTINGS = "settings"
+    const val RULES = "$SETTINGS/rules"
+    const val RULE_REPOSITORY = "$RULES/repository"
+    const val ABOUT = "$SETTINGS/about"
 
     const val DETAIL_PATTERN = "detail/{sourceId}/{vodId}"
     const val PLAYER_PATTERN = "player/{sourceId}/{vodId}/{playSourceIndex}/{episodeIndex}"

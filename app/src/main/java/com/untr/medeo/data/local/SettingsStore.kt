@@ -1,6 +1,7 @@
 package com.untr.medeo.data.local
 
 import android.content.Context
+import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.intPreferencesKey
@@ -8,8 +9,15 @@ import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.core.stringSetPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
-import com.untr.medeo.data.api.DEFAULT_ENABLED_SOURCE_IDS
+import com.untr.medeo.BuildConfig
+import com.untr.medeo.data.api.RemoteSourceManifest
+import com.untr.medeo.data.api.VodSource
+import com.untr.medeo.data.api.readLegacySources
 import com.untr.medeo.data.model.HotContentType
+import com.untr.medeo.data.rule.InstalledRuleSet
+import com.untr.medeo.data.rule.RuleSource
+import com.untr.medeo.data.rule.LocalRuleSet
+import com.untr.medeo.data.rule.newlyEnabledSourceIds
 import com.squareup.moshi.Moshi
 import dagger.hilt.android.qualifiers.ApplicationContext
 import javax.inject.Inject
@@ -30,7 +38,10 @@ data class AppSettings(
     val remoteSourceManifestJson: String?,
     val remoteSourceManifestUpdatedAt: Long?,
     val disclaimerAccepted: Boolean,
-    val themeMode: AppThemeMode
+    val themeMode: AppThemeMode,
+    val installedRules: InstalledRuleSet? = null,
+    val ruleSetRevision: Long = 0,
+    val localRules: List<RuleSource> = emptyList()
 )
 
 enum class AppThemeMode {
@@ -51,11 +62,28 @@ class SettingsStore @Inject constructor(
     private val hotListCacheAdapter = moshi.adapter(HotListCachePayload::class.java)
     private val hotListCachesAdapter = moshi.adapter(HotListCacheCollection::class.java)
     private val sourceHealthAdapter = moshi.adapter(SourceHealthPayload::class.java)
+    private val legacyManifestAdapter = moshi.adapter(RemoteSourceManifest::class.java)
+    private val installedRulesAdapter = moshi.adapter(InstalledRuleSet::class.java)
+    private val localRulesAdapter = moshi.adapter(LocalRuleSet::class.java)
+    internal val builtinSources: List<VodSource> by lazy {
+        val adapter = moshi.adapter(RuleSource::class.java).failOnUnknown()
+        val ids = context.assets.open("medeo-rules/builtin.txt").bufferedReader().use { it.readLines() }
+        ids.filter { it.isNotBlank() }.map { id ->
+            val json = context.assets.open("medeo-rules/cms/$id.json").bufferedReader().use { it.readText() }
+            val rule = requireNotNull(adapter.fromJson(json))
+            require(rule.id == id)
+            rule.toVodSource(BuildConfig.VERSION_CODE)
+        }
+    }
+    private val defaultEnabledSourceIds by lazy {
+        builtinSources.filter { it.defaultEnabled }.mapTo(linkedSetOf()) { it.id }
+    }
+    private val builtinSourceIds by lazy { builtinSources.mapTo(hashSetOf()) { it.id } }
 
     val settings: Flow<AppSettings> = context.settingsDataStore.data
         .map { preferences ->
             AppSettings(
-                enabledSourceIds = preferences[Keys.ENABLED_SOURCES] ?: DEFAULT_ENABLED_SOURCE_IDS,
+                enabledSourceIds = preferences[Keys.ENABLED_SOURCES] ?: defaultEnabledSourceIds,
                 mediaCacheMb = mediaCacheMb(preferences[Keys.MEDIA_CACHE_MB]),
                 imageCacheMb = imageCacheMb(preferences[Keys.IMAGE_CACHE_MB]),
                 httpCacheMb = httpCacheMb(preferences[Keys.HTTP_CACHE_MB]),
@@ -64,7 +92,10 @@ class SettingsStore @Inject constructor(
                 remoteSourceManifestJson = preferences[Keys.REMOTE_SOURCE_MANIFEST_JSON],
                 remoteSourceManifestUpdatedAt = preferences[Keys.REMOTE_SOURCE_MANIFEST_UPDATED_AT],
                 disclaimerAccepted = preferences[Keys.DISCLAIMER_ACCEPTED] ?: false,
-                themeMode = AppThemeMode.fromStoredValue(preferences[Keys.THEME_MODE])
+                themeMode = AppThemeMode.fromStoredValue(preferences[Keys.THEME_MODE]),
+                installedRules = decodeInstalledRules(preferences[Keys.INSTALLED_RULES]),
+                ruleSetRevision = preferences[Keys.RULE_SET_REVISION] ?: 0,
+                localRules = decodeLocalRules(preferences[Keys.LOCAL_RULES])
             )
         }
 
@@ -80,14 +111,13 @@ class SettingsStore @Inject constructor(
         context.settingsDataStore.edit { preferences ->
             val version = preferences[Keys.SOURCE_LIST_VERSION] ?: 0
             if (version < CURRENT_SOURCE_LIST_VERSION) {
-                preferences[Keys.ENABLED_SOURCES] = DEFAULT_ENABLED_SOURCE_IDS
+                if (preferences[Keys.ENABLED_SOURCES] == null) {
+                    preferences[Keys.ENABLED_SOURCES] = defaultEnabledSourceIds
+                }
                 preferences[Keys.SOURCE_LIST_VERSION] = CURRENT_SOURCE_LIST_VERSION
             }
         }
     }
-
-    suspend fun enabledSourceIds(): Set<String> =
-        settings.map { it.enabledSourceIds }.first()
 
     suspend fun mediaCacheBytes(): Long =
         settings.map { it.mediaCacheMb.toLong() * BYTES_PER_MB }.first()
@@ -110,20 +140,12 @@ class SettingsStore @Inject constructor(
 
     suspend fun setSourceEnabled(sourceId: String, enabled: Boolean) {
         context.settingsDataStore.edit { preferences ->
-            val current = preferences[Keys.ENABLED_SOURCES] ?: DEFAULT_ENABLED_SOURCE_IDS
+            val current = preferences[Keys.ENABLED_SOURCES] ?: defaultEnabledSourceIds
             preferences[Keys.ENABLED_SOURCES] = if (enabled) {
                 current + sourceId
             } else {
                 current - sourceId
             }
-        }
-    }
-
-    suspend fun addEnabledSources(sourceIds: Set<String>) {
-        if (sourceIds.isEmpty()) return
-        context.settingsDataStore.edit { preferences ->
-            val current = preferences[Keys.ENABLED_SOURCES] ?: DEFAULT_ENABLED_SOURCE_IDS
-            preferences[Keys.ENABLED_SOURCES] = current + sourceIds
         }
     }
 
@@ -163,28 +185,73 @@ class SettingsStore @Inject constructor(
         }
     }
 
-    suspend fun sourceManifestUrl(): String =
-        settings.map { it.sourceManifestUrl }.first()
-
     suspend fun setSourceManifestUrl(url: String) {
         context.settingsDataStore.edit { preferences ->
             preferences[Keys.SOURCE_MANIFEST_URL] = url.trim()
         }
     }
 
-    suspend fun setRemoteSourceManifest(json: String, updatedAt: Long) {
+    internal suspend fun installRules(url: String, rules: InstalledRuleSet, expectedRevision: Long) {
         context.settingsDataStore.edit { preferences ->
-            preferences[Keys.REMOTE_SOURCE_MANIFEST_JSON] = json
-            preferences[Keys.REMOTE_SOURCE_MANIFEST_UPDATED_AT] = updatedAt
+            val revision = preferences[Keys.RULE_SET_REVISION] ?: 0
+            require(revision == expectedRevision) { "规则已发生变化，请重新检查" }
+            val knownIds = knownRuleIds(preferences)
+            val enabled = preferences[Keys.ENABLED_SOURCES] ?: defaultEnabledSourceIds
+            preferences[Keys.ENABLED_SOURCES] = enabled + newlyEnabledSourceIds(rules.sources, knownIds)
+            preferences[Keys.KNOWN_RULE_IDS] = knownIds + rules.sources.map { it.id }
+            preferences[Keys.SOURCE_MANIFEST_URL] = url
+            preferences[Keys.INSTALLED_RULES] = installedRulesAdapter.toJson(rules)
+            preferences.remove(Keys.REMOTE_SOURCE_MANIFEST_JSON)
+            preferences[Keys.REMOTE_SOURCE_MANIFEST_UPDATED_AT] = System.currentTimeMillis()
+            preferences[Keys.RULE_SET_REVISION] = revision + 1
         }
     }
 
     suspend fun clearRemoteSourceManifest() {
         context.settingsDataStore.edit { preferences ->
+            preferences[Keys.KNOWN_RULE_IDS] = knownRuleIds(preferences)
+            preferences[Keys.RULE_SET_REVISION] = (preferences[Keys.RULE_SET_REVISION] ?: 0) + 1
+            preferences.remove(Keys.INSTALLED_RULES)
             preferences.remove(Keys.REMOTE_SOURCE_MANIFEST_JSON)
             preferences.remove(Keys.REMOTE_SOURCE_MANIFEST_UPDATED_AT)
         }
     }
+
+    private fun knownRuleIds(preferences: Preferences): Set<String> {
+        val installed = decodeInstalledRules(preferences[Keys.INSTALLED_RULES])?.sources
+            ?: readLegacySources(preferences[Keys.REMOTE_SOURCE_MANIFEST_JSON], legacyManifestAdapter)
+        return builtinSourceIds + preferences[Keys.KNOWN_RULE_IDS].orEmpty() + installed.map { it.id }
+    }
+
+    private fun decodeInstalledRules(raw: String?): InstalledRuleSet? =
+        raw?.let { runCatching { installedRulesAdapter.fromJson(it) }.getOrNull() }
+
+    internal suspend fun saveLocalRule(rule: RuleSource) {
+        rule.toVodSource(BuildConfig.VERSION_CODE)
+        context.settingsDataStore.edit { preferences ->
+            val rules = decodeLocalRules(preferences[Keys.LOCAL_RULES])
+            require(rules.size < 128 || rules.any { it.id == rule.id }) { "本地规则最多 128 条" }
+            val knownIds = knownRuleIds(preferences) + rules.map { it.id }
+            val enabled = preferences[Keys.ENABLED_SOURCES] ?: defaultEnabledSourceIds
+            preferences[Keys.ENABLED_SOURCES] =
+                enabled + newlyEnabledSourceIds(listOf(rule.toVodSource(BuildConfig.VERSION_CODE)), knownIds)
+            preferences[Keys.KNOWN_RULE_IDS] = knownIds + rule.id
+            preferences[Keys.LOCAL_RULES] = localRulesAdapter.toJson(
+                LocalRuleSet(rules.filterNot { it.id == rule.id } + rule)
+            )
+        }
+    }
+
+    internal suspend fun removeLocalRule(id: String) {
+        context.settingsDataStore.edit { preferences ->
+            preferences[Keys.LOCAL_RULES] = localRulesAdapter.toJson(
+                LocalRuleSet(decodeLocalRules(preferences[Keys.LOCAL_RULES]).filterNot { it.id == id })
+            )
+        }
+    }
+
+    private fun decodeLocalRules(raw: String?): List<RuleSource> =
+        raw?.let { runCatching { localRulesAdapter.fromJson(it)?.rules }.getOrNull() }.orEmpty()
 
     override suspend fun hotListCache(contentType: HotContentType): HotListCachePayload? =
         context.settingsDataStore.data
@@ -272,6 +339,10 @@ class SettingsStore @Inject constructor(
         val SOURCE_MANIFEST_URL = stringPreferencesKey("source_manifest_url")
         val REMOTE_SOURCE_MANIFEST_JSON = stringPreferencesKey("remote_source_manifest_json")
         val REMOTE_SOURCE_MANIFEST_UPDATED_AT = longPreferencesKey("remote_source_manifest_updated_at")
+        val INSTALLED_RULES = stringPreferencesKey("installed_rules_json")
+        val KNOWN_RULE_IDS = stringSetPreferencesKey("known_rule_ids")
+        val RULE_SET_REVISION = longPreferencesKey("rule_set_revision")
+        val LOCAL_RULES = stringPreferencesKey("local_rules_json")
         val DISCLAIMER_ACCEPTED = booleanPreferencesKey("disclaimer_accepted")
         val THEME_MODE = stringPreferencesKey("theme_mode")
         val SEARCH_HISTORY = stringPreferencesKey("search_history")

@@ -11,17 +11,28 @@ Medeo is a personal Android app for discovering and streaming media: browse popu
 ## Screenshots
 
 <p>
-  <img src="docs/screenshots/home.jpeg" alt="Medeo home hot list" width="30%" />
-  <img src="docs/screenshots/favorites.jpeg" alt="Medeo favorites" width="30%" />
-  <img src="docs/screenshots/settings.jpeg" alt="Medeo settings" width="30%" />
+  <img src="docs/screenshots/settings.png" alt="Medeo Settings tab" width="30%" />
+  <img src="docs/screenshots/rules.png" alt="Medeo source rules" width="30%" />
+  <img src="docs/screenshots/about.png" alt="Medeo v0.2.0 About and update checks" width="30%" />
 </p>
+
+<img src="docs/screenshots/player-episodes.png" alt="Episode selection in the landscape player" width="92%" />
+
+Player demo footage from *Big Buck Bunny*, © 2008 Blender Foundation / www.bigbuckbunny.org. [CC BY 3.0 license information](https://peach.blender.org/about/)
+
+## v0.2.0
+
+- The Settings tab opens playback options, watch history, rule management, and update checks.
+- The APK bundles 93 CMS JSON sources. New sources are disabled by default. The [full interface inventory](docs/rules/interfaces.md) also records six XML endpoints and 86 Kazumi rules for reference.
+- The landscape player has updated controls and an episode sidebar. Android TV has a launcher entry and banner.
 
 ## Features
 
 - Browse popular titles or search several sources at once; one unavailable source does not affect the others.
 - Switch sources, playback lines, and episodes from the detail page.
-- Play HLS video with Media3/ExoPlayer, with landscape mode, speed controls, and temporary 2x playback on long press.
+- Play HLS and MP4 video with Media3/ExoPlayer, with landscape mode, speed controls, and temporary 2x playback on long press.
 - Keep favorites and watch progress on your device, and manage sources, themes, and caches in Settings.
+- Import and export sources under Settings → Rule Management, or sync a [CMS rule repository](docs/rules/README.md).
 
 ## Installation
 

@@ -1,0 +1,22 @@
+{
+  "schemaVersion": 1,
+  "id": "cj-ffzyapi-com-3251db16",
+  "name": "cj.ffzyapi.com（ffm3u8）",
+  "kind": "cms",
+  "version": "1.0.0",
+  "apiLevel": 1,
+  "minAppVersion": 1,
+  "lastUpdate": 1793980800000,
+  "deprecated": false,
+  "defaultEnabled": false,
+  "tags": [],
+  "cms": {
+    "baseUrl": "https://cj.ffzyapi.com/api.php/provide/vod/from/ffm3u8",
+    "listAc": "list",
+    "detailAc": "detail",
+    "format": "json"
+  },
+  "resolver": {
+    "type": "direct"
+  }
+}

@@ -1,0 +1,22 @@
+{
+  "schemaVersion": 1,
+  "id": "api-11bat-com-8dbdff81",
+  "name": "api.11bat.com（HTTP · XML）",
+  "kind": "cms",
+  "version": "1.0.0",
+  "apiLevel": 2,
+  "minAppVersion": 1,
+  "lastUpdate": 1793980800000,
+  "deprecated": false,
+  "defaultEnabled": false,
+  "tags": [],
+  "cms": {
+    "baseUrl": "http://api.11bat.com/api.php/provide/vod/at/xml",
+    "listAc": "list",
+    "detailAc": "detail",
+    "format": "xml"
+  },
+  "resolver": {
+    "type": "direct"
+  }
+}

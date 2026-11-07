@@ -1,0 +1,25 @@
+{
+  "schemaVersion": 1,
+  "id": "lanjing",
+  "name": "蓝鲸资源",
+  "kind": "cms",
+  "version": "1.0.0",
+  "apiLevel": 1,
+  "minAppVersion": 1,
+  "lastUpdate": 1793980800000,
+  "deprecated": false,
+  "defaultEnabled": false,
+  "tags": [
+    "movie",
+    "tv"
+  ],
+  "cms": {
+    "baseUrl": "http://apilj.com/api.php/provide/vod",
+    "listAc": "list",
+    "detailAc": "detail",
+    "format": "json"
+  },
+  "resolver": {
+    "type": "direct"
+  }
+}

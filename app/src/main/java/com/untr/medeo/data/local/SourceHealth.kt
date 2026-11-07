@@ -12,7 +12,8 @@ data class SourceHealthRecord(
     val sourceId: String,
     val status: SourceHealthStatus,
     val durationMs: Long,
-    val checkedAt: Long
+    val checkedAt: Long,
+    val baseUrl: String? = null
 )
 
 @JsonClass(generateAdapter = true)

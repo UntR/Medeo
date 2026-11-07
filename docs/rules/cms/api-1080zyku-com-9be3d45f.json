@@ -1,0 +1,22 @@
+{
+  "schemaVersion": 1,
+  "id": "api-1080zyku-com-9be3d45f",
+  "name": "1080资源",
+  "kind": "cms",
+  "version": "1.0.0",
+  "apiLevel": 1,
+  "minAppVersion": 1,
+  "lastUpdate": 1793980800000,
+  "deprecated": false,
+  "defaultEnabled": false,
+  "tags": [],
+  "cms": {
+    "baseUrl": "https://api.1080zyku.com/inc/apijson.php",
+    "listAc": "list",
+    "detailAc": "detail",
+    "format": "json"
+  },
+  "resolver": {
+    "type": "direct"
+  }
+}

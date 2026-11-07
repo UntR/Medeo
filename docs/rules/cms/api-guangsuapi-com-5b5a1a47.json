@@ -1,0 +1,22 @@
+{
+  "schemaVersion": 1,
+  "id": "api-guangsuapi-com-5b5a1a47",
+  "name": "api.guangsuapi.com（HTTP · gsm3u8）",
+  "kind": "cms",
+  "version": "1.0.0",
+  "apiLevel": 1,
+  "minAppVersion": 1,
+  "lastUpdate": 1793980800000,
+  "deprecated": false,
+  "defaultEnabled": false,
+  "tags": [],
+  "cms": {
+    "baseUrl": "http://api.guangsuapi.com/api.php/provide/vod/from/gsm3u8",
+    "listAc": "list",
+    "detailAc": "detail",
+    "format": "json"
+  },
+  "resolver": {
+    "type": "direct"
+  }
+}

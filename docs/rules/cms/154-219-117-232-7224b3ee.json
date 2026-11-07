@@ -1,0 +1,22 @@
+{
+  "schemaVersion": 1,
+  "id": "154-219-117-232-7224b3ee",
+  "name": "154.219.117.232:9981（HTTP）",
+  "kind": "cms",
+  "version": "1.0.0",
+  "apiLevel": 1,
+  "minAppVersion": 1,
+  "lastUpdate": 1793980800000,
+  "deprecated": false,
+  "defaultEnabled": false,
+  "tags": [],
+  "cms": {
+    "baseUrl": "http://154.219.117.232:9981/jacloudapi.php/provide/vod",
+    "listAc": "list",
+    "detailAc": "detail",
+    "format": "json"
+  },
+  "resolver": {
+    "type": "direct"
+  }
+}

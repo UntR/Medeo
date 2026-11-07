@@ -1,0 +1,22 @@
+{
+  "schemaVersion": 1,
+  "id": "hhzyapi-com-9d92918f",
+  "name": "hhzyapi.com（hhm3u8）",
+  "kind": "cms",
+  "version": "1.0.0",
+  "apiLevel": 1,
+  "minAppVersion": 1,
+  "lastUpdate": 1793980800000,
+  "deprecated": false,
+  "defaultEnabled": false,
+  "tags": [],
+  "cms": {
+    "baseUrl": "https://hhzyapi.com/api.php/provide/vod/from/hhm3u8",
+    "listAc": "list",
+    "detailAc": "detail",
+    "format": "json"
+  },
+  "resolver": {
+    "type": "direct"
+  }
+}

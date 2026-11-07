@@ -1,0 +1,22 @@
+{
+  "schemaVersion": 1,
+  "id": "apilj-com-81da2cc2",
+  "name": "apilj.com（json）",
+  "kind": "cms",
+  "version": "1.0.0",
+  "apiLevel": 1,
+  "minAppVersion": 1,
+  "lastUpdate": 1793980800000,
+  "deprecated": false,
+  "defaultEnabled": false,
+  "tags": [],
+  "cms": {
+    "baseUrl": "https://apilj.com/api.php/provide/vod/at/json",
+    "listAc": "list",
+    "detailAc": "detail",
+    "format": "json"
+  },
+  "resolver": {
+    "type": "direct"
+  }
+}

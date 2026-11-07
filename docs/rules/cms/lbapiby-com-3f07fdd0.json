@@ -1,0 +1,22 @@
+{
+  "schemaVersion": 1,
+  "id": "lbapiby-com-3f07fdd0",
+  "name": "lbapiby.com（HTTP · XML）",
+  "kind": "cms",
+  "version": "1.0.0",
+  "apiLevel": 2,
+  "minAppVersion": 1,
+  "lastUpdate": 1793980800000,
+  "deprecated": false,
+  "defaultEnabled": false,
+  "tags": [],
+  "cms": {
+    "baseUrl": "http://lbapiby.com/api.php/provide/vod/at/xml",
+    "listAc": "list",
+    "detailAc": "detail",
+    "format": "xml"
+  },
+  "resolver": {
+    "type": "direct"
+  }
+}

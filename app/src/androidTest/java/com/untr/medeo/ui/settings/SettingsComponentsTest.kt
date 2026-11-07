@@ -6,7 +6,6 @@ import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.test.ext.junit.runners.AndroidJUnit4
-import com.untr.medeo.BuildConfig
 import com.untr.medeo.data.api.VodSource
 import com.untr.medeo.data.local.AppSettings
 import com.untr.medeo.data.local.AppThemeMode
@@ -57,22 +56,7 @@ class SettingsComponentsTest {
     }
 
     @Test
-    fun aboutCard_showsBuildVersionAndOpenSourceDeclaration() {
-        composeRule.setContent {
-            MedeoTheme { AboutCard() }
-        }
-
-        composeRule.onNodeWithText("关于").assertIsDisplayed()
-        composeRule.onNodeWithText(
-            "Medeo ${BuildConfig.VERSION_NAME} (${BuildConfig.VERSION_CODE})"
-        ).assertIsDisplayed()
-        composeRule.onNodeWithText(
-            "本项目采用 MIT License 开源；第三方组件遵循各自开源许可证。"
-        ).assertIsDisplayed()
-    }
-
-    @Test
-    fun sourceRow_explainsApiCheckBoundary() {
+    fun sourceRow_labelsApiCheck() {
         composeRule.setContent {
             MedeoTheme {
                 SourceRow(
@@ -91,9 +75,7 @@ class SettingsComponentsTest {
             }
         }
 
-        composeRule.onNodeWithText(
-            "仅测试 API 基础列表；可用不代表关键词搜索或媒体播放一定可用"
-        ).assertIsDisplayed()
+        composeRule.onNodeWithText("测试 API").assertIsDisplayed()
     }
 
     private fun settings(): AppSettings =

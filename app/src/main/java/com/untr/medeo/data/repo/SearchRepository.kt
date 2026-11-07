@@ -60,7 +60,7 @@ class SearchRepository @Inject constructor(
 
         val cacheKey = SearchCacheKey(
             query = query.lowercase(),
-            sourceIds = sources.map { it.id }
+            sources = sources
         )
         val cachedSession = sessions[cacheKey]?.takeIf { it.isFresh() }
             ?: run {
@@ -117,10 +117,11 @@ class SearchRepository @Inject constructor(
             )
         )
 
+        val previousStates = pageStates.toMap()
         requestSources.forEach { source ->
             launch(Dispatchers.IO) {
                 val requestedPage = if (appendToSession) {
-                    (pageStates[source.id]?.currentPage ?: 0) + 1
+                    (previousStates[source.id]?.currentPage ?: 0) + 1
                 } else {
                     page.coerceAtLeast(FIRST_PAGE)
                 }
@@ -128,10 +129,10 @@ class SearchRepository @Inject constructor(
                     source = source,
                     query = query,
                     page = requestedPage,
-                    previousState = pageStates[source.id]
+                    previousState = previousStates[source.id]
                 )
 
-                val update = mutex.withLock {
+                mutex.withLock {
                     items = mergeSearchItems(items, result.items).toMutableList()
                     pageStates[source.id] = result.pageState
                     completed += 1
@@ -149,24 +150,18 @@ class SearchRepository @Inject constructor(
                     )
                     sessions[cacheKey] = session
 
-                    SearchUpdate(
-                        completedSources = completed,
-                        failedSources = failedSourceIds.size,
-                        items = session.items,
-                        pageStates = session.pageStates
+                    send(
+                        SearchProgress(
+                            completedSources = unchangedSourceCount + completed,
+                            totalSources = sources.size,
+                            failedSources = failedSourceIds.size,
+                            results = aggregate(session.items, query),
+                            loading = !loadMore && completed < requestSources.size,
+                            loadingMore = loadMore && completed < requestSources.size,
+                            hasMore = hasMore(session.pageStates, sources)
+                        )
                     )
                 }
-                send(
-                    SearchProgress(
-                        completedSources = unchangedSourceCount + update.completedSources,
-                        totalSources = sources.size,
-                        failedSources = update.failedSources,
-                        results = aggregate(update.items, query),
-                        loading = !loadMore && update.completedSources < requestSources.size,
-                        loadingMore = loadMore && update.completedSources < requestSources.size,
-                        hasMore = hasMore(update.pageStates, sources)
-                    )
-                )
             }
         }
     }
@@ -179,7 +174,7 @@ class SearchRepository @Inject constructor(
     ): SourceSearchResult {
         val response = withTimeoutOrNull(SOURCE_SEARCH_TIMEOUT_MS) {
             runCatching {
-                factory.get(source).list(wd = query, pg = page)
+                factory.get(source).list(source.baseUrl, wd = query, pg = page)
             }
         }
         if (response == null) {
@@ -338,14 +333,7 @@ private data class SearchSession(
 
 private data class SearchCacheKey(
     val query: String,
-    val sourceIds: List<String>
-)
-
-private data class SearchUpdate(
-    val completedSources: Int,
-    val failedSources: Int,
-    val items: List<VodItem>,
-    val pageStates: Map<String, SourcePageState>
+    val sources: List<VodSource>
 )
 
 private const val FIRST_PAGE = 1

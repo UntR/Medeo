@@ -1,0 +1,22 @@
+{
+  "schemaVersion": 1,
+  "id": "cj-lziapi-com-2789effa",
+  "name": "cj.lziapi.com（XML）",
+  "kind": "cms",
+  "version": "1.0.0",
+  "apiLevel": 2,
+  "minAppVersion": 1,
+  "lastUpdate": 1793980800000,
+  "deprecated": false,
+  "defaultEnabled": false,
+  "tags": [],
+  "cms": {
+    "baseUrl": "https://cj.lziapi.com/api.php/provide/vod/at/xml",
+    "listAc": "list",
+    "detailAc": "detail",
+    "format": "xml"
+  },
+  "resolver": {
+    "type": "direct"
+  }
+}

@@ -1,0 +1,22 @@
+{
+  "schemaVersion": 1,
+  "id": "api-xinlangapi-com-09ed7ed4",
+  "name": "api.xinlangapi.com（xlm3u8）",
+  "kind": "cms",
+  "version": "1.0.0",
+  "apiLevel": 1,
+  "minAppVersion": 1,
+  "lastUpdate": 1793980800000,
+  "deprecated": false,
+  "defaultEnabled": false,
+  "tags": [],
+  "cms": {
+    "baseUrl": "https://api.xinlangapi.com/xinlangapi.php/provide/vod/from/xlm3u8",
+    "listAc": "list",
+    "detailAc": "detail",
+    "format": "json"
+  },
+  "resolver": {
+    "type": "direct"
+  }
+}
