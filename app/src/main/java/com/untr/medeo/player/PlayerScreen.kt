@@ -187,8 +187,8 @@ private fun PlayerContent(
     var resumeApplied by remember(selectionKey, episodeUrl) { mutableStateOf(false) }
     var isPlaying by remember(selectionKey, episodeUrl) { mutableStateOf(false) }
     var playbackState by remember(selectionKey, episodeUrl) { mutableIntStateOf(Player.STATE_IDLE) }
-    var preferredPlaybackSpeed by rememberSaveable { mutableFloatStateOf(1f) }
-    var playbackSpeed by remember(selectionKey, episodeUrl) { mutableFloatStateOf(preferredPlaybackSpeed) }
+    var monitorMode by rememberSaveable { mutableStateOf(MonitorMode.Off) }
+    var playbackSpeed by remember(selectionKey, episodeUrl) { mutableFloatStateOf(viewModel.preferredSpeed) }
     var currentPosition by remember(selectionKey, episodeUrl) { mutableLongStateOf(0L) }
     var duration by remember(selectionKey, episodeUrl) { mutableLongStateOf(0L) }
     var bufferedPosition by remember(selectionKey, episodeUrl) { mutableLongStateOf(0L) }
@@ -221,6 +221,12 @@ private fun PlayerContent(
     val diagnosticEpisodeIndex = viewModel.episodeIndex
     val playbackStartedAt = remember(selectionKey, episodeUrl) { SystemClock.elapsedRealtime() }
 
+    val meter = remember(selectionKey, episodeUrl, autoPlayBlocked) {
+        PlaybackMeter(
+            androidx.media3.exoplayer.upstream.DefaultBandwidthMeter.getSingletonInstance(context),
+            viewModel::currentNetworkSnapshot
+        )
+    }
     val player = remember(selectionKey, episodeUrl, autoPlayBlocked) {
         val loadControl = DefaultLoadControl.Builder()
             .setBufferDurationsMs(
@@ -232,6 +238,7 @@ private fun PlayerContent(
             .setPrioritizeTimeOverSizeThresholds(true)
             .build()
         ExoPlayer.Builder(context)
+            .setBandwidthMeter(meter)
             .setMediaSourceFactory(viewModel.mediaSourceFactory)
             .setLoadControl(loadControl)
             .setAudioAttributes(
@@ -245,7 +252,7 @@ private fun PlayerContent(
             .setVideoChangeFrameRateStrategy(C.VIDEO_CHANGE_FRAME_RATE_STRATEGY_ONLY_IF_SEAMLESS)
             .build()
             .apply {
-                setPlaybackSpeed(preferredPlaybackSpeed)
+                setPlaybackSpeed(viewModel.preferredSpeed)
                 setMediaItem(MediaItem.fromUri(episodeUrl))
                 prepare()
                 playWhenReady = !autoPlayBlocked
@@ -595,6 +602,9 @@ private fun PlayerContent(
         if (useFullscreen) {
             PlayerSurface(
                 player = player,
+                meter = meter,
+                monitorMode = monitorMode,
+                onMonitorChange = { monitorMode = it },
                 title = title,
                 subtitle = subtitle,
                 playbackError = playbackError,
@@ -646,7 +656,7 @@ private fun PlayerContent(
                 onCycleResize = { resizeMode = resizeOptions.nextAfter(resizeMode).mode },
                 onSpeedMenuExpandedChange = { speedMenuExpanded = it },
                 onSelectSpeed = {
-                    preferredPlaybackSpeed = it
+                    viewModel.selectSpeed(it)
                     player.setPlaybackSpeed(it)
                     speedMenuExpanded = false
                     controlsVisible = true
@@ -689,6 +699,9 @@ private fun PlayerContent(
                 ) {
                     PlayerSurface(
                         player = player,
+                        meter = meter,
+                        monitorMode = monitorMode,
+                        onMonitorChange = { monitorMode = it },
                         title = title,
                         subtitle = subtitle,
                         playbackError = playbackError,
@@ -743,7 +756,7 @@ private fun PlayerContent(
                         onCycleResize = { resizeMode = resizeOptions.nextAfter(resizeMode).mode },
                         onSpeedMenuExpandedChange = { speedMenuExpanded = it },
                         onSelectSpeed = {
-                            preferredPlaybackSpeed = it
+                            viewModel.selectSpeed(it)
                             player.setPlaybackSpeed(it)
                             speedMenuExpanded = false
                             controlsVisible = true
@@ -811,6 +824,9 @@ private fun PlayerContent(
             Column(modifier = Modifier.fillMaxSize()) {
                 PlayerSurface(
                     player = player,
+                    meter = meter,
+                    monitorMode = monitorMode,
+                    onMonitorChange = { monitorMode = it },
                     title = title,
                     subtitle = subtitle,
                     playbackError = playbackError,
@@ -865,7 +881,7 @@ private fun PlayerContent(
                     onCycleResize = { resizeMode = resizeOptions.nextAfter(resizeMode).mode },
                     onSpeedMenuExpandedChange = { speedMenuExpanded = it },
                     onSelectSpeed = {
-                        preferredPlaybackSpeed = it
+                        viewModel.selectSpeed(it)
                         player.setPlaybackSpeed(it)
                         speedMenuExpanded = false
                         controlsVisible = true
@@ -986,6 +1002,9 @@ private fun PlayerContent(
 @androidx.annotation.OptIn(UnstableApi::class)
 @Composable
 private fun PlayerSurface(
+    meter: PlaybackMeter,
+    monitorMode: MonitorMode,
+    onMonitorChange: (MonitorMode) -> Unit,
     player: ExoPlayer,
     title: String,
     subtitle: String,
@@ -1087,6 +1106,17 @@ private fun PlayerSurface(
             }
         }
 
+        if (monitorMode != MonitorMode.Off || (playbackState == Player.STATE_BUFFERING && playbackError == null)) {
+            val placement = if (monitorMode == MonitorMode.Off) {
+                Modifier.align(Alignment.Center).padding(top = 76.dp)
+            } else {
+                Modifier.align(Alignment.TopStart)
+                    .then(if (isLandscape) Modifier.systemBarsPadding() else Modifier)
+                    .padding(start = 10.dp, top = if (showControls) 54.dp else 10.dp)
+            }
+            PlaybackMonitor(player, meter, monitorMode, placement)
+        }
+
         PlayerGestureFeedback(seekPreview, duration, gestureMessage, Modifier.align(Alignment.Center))
 
         if (controlsLocked) {
@@ -1119,6 +1149,8 @@ private fun PlayerSurface(
             )
 
             PlayerTopControls(
+                monitorMode = monitorMode,
+                onMonitorChange = onMonitorChange,
                 title = title,
                 subtitle = subtitle,
                 isLandscape = isLandscape,
@@ -1195,6 +1227,8 @@ private fun PlayerSurface(
 
 @Composable
 private fun PlayerTopControls(
+    monitorMode: MonitorMode,
+    onMonitorChange: (MonitorMode) -> Unit,
     title: String,
     subtitle: String,
     isLandscape: Boolean,
@@ -1240,6 +1274,22 @@ private fun PlayerTopControls(
                 )
             }
         }
+        PlayerIconButton(
+            icon = PlayerIcon.Monitor,
+            contentDescription = when (monitorMode) {
+                MonitorMode.Off -> "开启播放监控"
+                MonitorMode.Full -> "切换精简监控"
+                MonitorMode.Compact -> "关闭播放监控"
+            },
+            onClick = { onMonitorChange(when (monitorMode) {
+                MonitorMode.Off -> MonitorMode.Full
+                MonitorMode.Full -> MonitorMode.Compact
+                MonitorMode.Compact -> MonitorMode.Off
+            }) },
+            sizeDp = buttonSize,
+            iconSizeDp = iconSize,
+            containerColor = if (monitorMode == MonitorMode.Off) Color.Transparent else PlayerAccent.copy(alpha = 0.3f)
+        )
         PlayerIconButton(
             icon = PlayerIcon.LockOpen,
             contentDescription = "锁定面板",
@@ -1745,7 +1795,7 @@ private fun PlayerQueuePanel(
             selectedIndex = selectedEpisodeIndex,
             onSelectEpisode = onSelectEpisode,
             modifier = Modifier.fillMaxWidth().weight(1f).padding(horizontal = 16.dp, vertical = 8.dp),
-            compact = true
+            playerQueue = true
         )
     }
 }
@@ -1909,6 +1959,14 @@ private fun PlayerIconCanvas(
                     drawLine(color, Offset(w * 0.42f, y), Offset(w * 0.8f, y), strokeWidth = stroke.width, cap = StrokeCap.Round)
                 }
             }
+            PlayerIcon.Monitor -> {
+                val points = listOf(0.08f to 0.52f, 0.28f to 0.52f, 0.41f to 0.18f,
+                    0.59f to 0.82f, 0.72f to 0.52f, 0.92f to 0.52f)
+                points.zipWithNext { a, b ->
+                    drawLine(color, Offset(w * a.first, h * a.second), Offset(w * b.first, h * b.second),
+                        strokeWidth = stroke.width, cap = StrokeCap.Round)
+                }
+            }
             PlayerIcon.More -> {
                 repeat(3) { index ->
                     drawCircle(color, w * 0.065f, Offset(w * 0.5f, h * (0.25f + index * 0.25f)))
@@ -1980,6 +2038,7 @@ private enum class PlayerIcon {
     SkipPrevious,
     SkipNext,
     Episodes,
+    Monitor,
     More,
     Close,
     Fullscreen,
@@ -2049,7 +2108,7 @@ private val resizeOptions = listOf(
     ResizeOption(AspectRatioFrameLayout.RESIZE_MODE_ZOOM, "裁剪")
 )
 
-private val speedOptions = listOf(0.75f, 1f, 1.25f, 1.5f, 2f)
+private val speedOptions = listOf(0.75f, 1f, 1.25f, 1.5f, 2f, 2.5f, 3f)
 
 private fun List<ResizeOption>.nextAfter(currentMode: Int): ResizeOption {
     val index = indexOfFirst { it.mode == currentMode }.takeIf { it >= 0 } ?: 0

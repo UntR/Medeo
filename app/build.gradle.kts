@@ -56,8 +56,8 @@ android {
         applicationId = "com.untr.medeo"
         minSdk = 24
         targetSdk = 36
-        versionCode = 10
-        versionName = "v0.2.0"
+        versionCode = 11
+        versionName = "v0.2.1"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
@@ -104,6 +104,7 @@ tasks.matching { it.name == "preBuild" }.configureEach {
 }
 
 dependencies {
+    implementation(libs.miuix)
 
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.lifecycle.runtime.ktx)

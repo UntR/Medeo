@@ -2,7 +2,6 @@ package com.untr.medeo.ui.settings
 
 import android.content.Context
 import android.content.Intent
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
@@ -11,17 +10,14 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Slider
-import androidx.compose.material3.Surface
-import androidx.compose.material3.Switch
+import top.yukonga.miuix.kmp.basic.Slider
+import top.yukonga.miuix.kmp.basic.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.surfaceColorAtElevation
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
@@ -62,6 +58,9 @@ internal fun SettingsOptionsScreen(
     val state = viewModel.uiState
     val settings = state.settings
     val context = LocalContext.current
+    if (category == SettingsCategory.Storage) {
+        androidx.compose.runtime.LaunchedEffect(viewModel) { viewModel.refreshCacheUsage() }
+    }
     SettingsPage(category.title, windowClass, onBack) {
         if (settings == null) {
             item { LoadingState("正在加载设置") }
@@ -74,10 +73,6 @@ internal fun SettingsOptionsScreen(
                     checked = settings.themeMode == AppThemeMode.NIGHT,
                     onCheckedChange = { viewModel.setThemeMode(if (it) AppThemeMode.NIGHT else AppThemeMode.DAY) }
                 )
-            }
-            SettingsCategory.Playback -> item {
-                SettingSwitchRow("仅 Wi-Fi 自动播放",
-                    settings.wifiOnlyPlay, viewModel::setWifiOnlyPlay)
             }
             SettingsCategory.Storage -> item {
                 CacheCard(settings, state.cacheUsage, state.clearingCache, state.message,
@@ -221,13 +216,10 @@ internal fun SourceRow(
     health: SourceHealthRecord?,
     testing: Boolean,
     onCheckedChange: (Boolean) -> Unit,
-    onTest: () -> Unit
+    onTest: () -> Unit,
+    canTest: Boolean = true
 ) {
-    Column(
-        Modifier.fillMaxWidth()
-            .background(MaterialTheme.colorScheme.surfaceColorAtElevation(1.dp), RoundedCornerShape(20.dp))
-            .padding(horizontal = 18.dp, vertical = 16.dp)
-    ) {
+    SettingSectionCard {
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.SpaceBetween,
@@ -275,7 +267,7 @@ internal fun SourceRow(
             )
             TextButton(
                 onClick = onTest,
-                enabled = !testing
+                enabled = !testing && canTest
             ) {
                 Text("测试 API")
             }
@@ -526,7 +518,7 @@ private fun SettingSwitchRow(
     }
 }
 
-private fun Long.toReadableSize(): String {
+internal fun Long.toReadableSize(): String {
     val mb = this / (1024.0 * 1024.0)
     return if (mb >= 10) {
         "${mb.roundToInt()} MB"
@@ -561,16 +553,7 @@ private fun Context.shareDiagnosticLog(file: File) {
 internal fun SettingSectionCard(
     content: @Composable ColumnScope.() -> Unit
 ) {
-    Surface(
-        modifier = Modifier.fillMaxWidth(),
-        color = MaterialTheme.colorScheme.surface,
-        shape = RoundedCornerShape(20.dp),
-        shadowElevation = 1.dp,
-        tonalElevation = 1.dp
-    ) {
-        Column(
-            modifier = Modifier.padding(horizontal = 18.dp, vertical = 16.dp),
-            content = content
-        )
+    top.yukonga.miuix.kmp.basic.Card(Modifier.fillMaxWidth(), cornerRadius = 20.dp) {
+        Column(Modifier.padding(horizontal = 18.dp, vertical = 16.dp), content = content)
     }
 }

@@ -68,7 +68,7 @@ internal fun AboutScreen(
         item {
             SettingSectionCard {
                 Text("开源与反馈", style = MaterialTheme.typography.titleMedium)
-                Text("Medeo 采用 MIT License 开源。界面与交互参考 Kazumi，使用 Kotlin 和 Jetpack Compose 独立实现。",
+                Text("Medeo 采用 MIT License 开源。界面与交互参考 Kazumi，使用 Kotlin 和 Jetpack Compose 独立实现，设置页使用 Miuix（Apache 2.0）。",
                     style = MaterialTheme.typography.bodyMedium)
                 TextButton(onClick = { open(MEDEO_PROJECT_URL) }) { Text("项目主页") }
                 TextButton(onClick = { open("$MEDEO_PROJECT_URL/issues") }) { Text("反馈问题") }

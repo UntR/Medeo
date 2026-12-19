@@ -129,7 +129,7 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         setContent {
-            MedeoThemedRoot()
+            MedeoThemedRoot(window)
         }
     }
 }
@@ -137,10 +137,18 @@ class MainActivity : ComponentActivity() {
 @androidx.annotation.OptIn(UnstableApi::class)
 @Composable
 private fun MedeoThemedRoot(
+    window: android.view.Window,
     startupViewModel: StartupViewModel = hiltViewModel()
 ) {
     val startupState = startupViewModel.uiState
-    MedeoTheme(darkTheme = startupState.themeMode == AppThemeMode.NIGHT) {
+    val dark = startupState.themeMode == AppThemeMode.NIGHT
+    androidx.compose.runtime.LaunchedEffect(dark) {
+        androidx.core.view.WindowCompat.getInsetsController(window, window.decorView).apply {
+            isAppearanceLightStatusBars = !dark
+            isAppearanceLightNavigationBars = !dark
+        }
+    }
+    MedeoTheme(darkTheme = dark) {
         MedeoAppRoot(startupViewModel = startupViewModel)
     }
 }

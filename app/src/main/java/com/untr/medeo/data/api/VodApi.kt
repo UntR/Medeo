@@ -14,7 +14,8 @@ interface VodApi {
         @Query("pg") pg: Int = 1,
         @Query("t") typeId: Int? = null,
         @Query("h") hours: Int? = null,
-        @Query("at") at: String = "json"
+        @Query("at") at: String = "json",
+        @retrofit2.http.Header("Cache-Control") cacheControl: String? = null
     ): VodListResponse
 
     @GET

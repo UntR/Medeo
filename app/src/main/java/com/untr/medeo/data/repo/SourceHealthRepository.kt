@@ -18,7 +18,7 @@ class SourceHealthRepository @Inject constructor(
 ) {
     suspend fun test(source: VodSource): SourceHealthRecord {
         val result = probeSourceApi {
-            clientFactory.get(source).list(source.baseUrl, pg = 1)
+            clientFactory.get(source).list(source.baseUrl, pg = 1, cacheControl = "no-cache")
         }
         return SourceHealthRecord(
             sourceId = source.id,

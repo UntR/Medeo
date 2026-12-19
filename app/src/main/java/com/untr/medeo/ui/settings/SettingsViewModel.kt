@@ -53,6 +53,9 @@ internal data class SettingsUiState(
     val availableRelease: AppRelease? = null,
     val localRuleImport: RuleSource? = null,
     val sourceHealth: Map<String, SourceHealthRecord> = emptyMap(),
+    val batch: RuleBatch? = null,
+    val undo: AppSettings? = null,
+    val savingBatch: Boolean = false,
     val testingSourceIds: Set<String> = emptySet(),
     val sourceHealthMessage: String? = null,
     val clearingCache: Boolean = false,
@@ -74,6 +77,7 @@ class SettingsViewModel @Inject constructor(
 ) : ViewModel() {
     internal var uiState by mutableStateOf(SettingsUiState())
         private set
+    private var batchJob: kotlinx.coroutines.Job? = null
     private var sourceManifestUrlDirty = false
     private var localImportJson: String? = null
 
@@ -95,7 +99,10 @@ class SettingsViewModel @Inject constructor(
         }
         viewModelScope.launch {
             sourceCatalog.sources.collect { sources ->
-                uiState = uiState.copy(sources = sources)
+                if (uiState.sources != sources) {
+                    batchJob?.cancel()
+                    uiState = uiState.copy(sources = sources, batch = null, undo = null)
+                }
             }
         }
         viewModelScope.launch {
@@ -108,10 +115,11 @@ class SettingsViewModel @Inject constructor(
                 uiState = uiState.copy(diagnosticLogStatus = status)
             }
         }
-        refreshCacheUsage()
     }
 
     fun setSourceEnabled(sourceId: String, enabled: Boolean) {
+        if (uiState.savingBatch) return
+        uiState = uiState.copy(undo = null)
         viewModelScope.launch {
             settingsStore.setSourceEnabled(sourceId, enabled)
         }
@@ -147,9 +155,67 @@ class SettingsViewModel @Inject constructor(
         }
     }
 
+    fun cancelBatch() {
+        batchJob?.cancel()
+        uiState = uiState.copy(batch = null, sourceHealthMessage = "已取消，未修改开关")
+    }
+
+    fun testAll(retry: Boolean = false) {
+        if (uiState.testingSourceIds.isNotEmpty() || uiState.savingBatch || uiState.sources.isEmpty()) return
+        val sources = uiState.sources
+        val previous = uiState.batch
+        val targets = if (retry && previous != null) sources.filter { it.id in previous.failed } else sources
+        val retained = if (retry && previous != null) previous.results - previous.failed else emptyMap()
+        uiState = uiState.copy(batch = RuleBatch(sources.size, retained),
+            testingSourceIds = targets.map { it.id }.toSet(), sourceHealthMessage = null)
+        batchJob = viewModelScope.launch {
+            try {
+                testInBatches(targets) { source ->
+                    val record = sourceHealthRepository.test(source)
+                    val batch = uiState.batch ?: return@testInBatches
+                    uiState = uiState.copy(
+                        batch = batch.copy(results = batch.results + (source.id to record.status)),
+                        testingSourceIds = uiState.testingSourceIds - source.id
+                    )
+                }
+            } catch (error: IOException) {
+                uiState = uiState.copy(batch = null, sourceHealthMessage = "测试结果保存失败，未修改开关")
+            } finally {
+                uiState = uiState.copy(testingSourceIds = emptySet())
+            }
+        }
+    }
+
+    fun applyBatch(closeOnly: Boolean = false, undo: Boolean = false) {
+        val settings = uiState.settings ?: return
+        if (uiState.savingBatch || uiState.testingSourceIds.isNotEmpty()) return
+        val target = if (undo) uiState.undo?.enabledSourceIds else
+            uiState.batch?.target(settings.enabledSourceIds, closeOnly)
+        if (target == null || target == settings.enabledSourceIds) return
+        uiState = uiState.copy(savingBatch = true)
+        viewModelScope.launch {
+            try {
+                val applied = settingsStore.replaceEnabledSources(settings, target)
+                uiState = uiState.copy(
+                    undo = if (applied && !undo) settings else null,
+                    sourceHealthMessage = when {
+                        !applied -> "规则已变化，请重新测试"
+                        undo -> "已撤销"
+                        else -> "已应用测试结果"
+                    }
+                )
+            } catch (error: IOException) {
+                uiState = uiState.copy(sourceHealthMessage = "保存失败，请重试")
+            } finally {
+                uiState = uiState.copy(savingBatch = false)
+            }
+        }
+    }
+
     fun testSource(source: VodSource) {
-        if (source.id in uiState.testingSourceIds) return
+        if (source.id in uiState.testingSourceIds || uiState.batch?.running == true) return
         uiState = uiState.copy(
+            batch = null,
             testingSourceIds = uiState.testingSourceIds + source.id,
             sourceHealthMessage = null
         )
@@ -358,7 +424,7 @@ class SettingsViewModel @Inject constructor(
         }
     }
 
-    private fun refreshCacheUsage() {
+    fun refreshCacheUsage() {
         viewModelScope.launch {
             runCatching { cacheManager.usage() }
                 .onSuccess { usage ->

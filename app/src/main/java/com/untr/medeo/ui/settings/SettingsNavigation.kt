@@ -1,7 +1,17 @@
 package com.untr.medeo.ui.settings
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
+import androidx.compose.runtime.remember
+import androidx.compose.ui.graphics.luminance
+import androidx.hilt.navigation.compose.hiltViewModel
+import com.untr.medeo.BuildConfig
+import com.untr.medeo.data.local.AppThemeMode
+import top.yukonga.miuix.kmp.basic.Card
+import top.yukonga.miuix.kmp.extra.SuperArrow
+import top.yukonga.miuix.kmp.extra.SuperSwitch
+import top.yukonga.miuix.kmp.theme.ColorSchemeMode
+import top.yukonga.miuix.kmp.theme.MiuixTheme
+import top.yukonga.miuix.kmp.theme.ThemeController
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
@@ -23,7 +33,6 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.dp
 import com.untr.medeo.R
@@ -32,31 +41,53 @@ import com.untr.medeo.ui.adaptive.MedeoWindowClass
 import com.untr.medeo.ui.nav.Routes
 
 internal enum class SettingsCategory(val route: String, val title: String) {
-    Playback("${Routes.SETTINGS}/playback", "播放设置"),
     Appearance("${Routes.SETTINGS}/appearance", "外观"),
     Storage("${Routes.SETTINGS}/storage", "存储与缓存"),
     Diagnostics("${Routes.SETTINGS}/diagnostics", "诊断日志")
 }
 
+@androidx.annotation.OptIn(androidx.media3.common.util.UnstableApi::class)
 @Composable
 internal fun SettingsScreen(
     windowClass: MedeoWindowClass,
     onOpenHistory: () -> Unit,
     onOpenRules: () -> Unit,
     onOpenAbout: () -> Unit,
-    onOpenCategory: (SettingsCategory) -> Unit
+    onOpenCategory: (SettingsCategory) -> Unit,
+    viewModel: SettingsViewModel = hiltViewModel()
 ) = SettingsMenuPage(windowClass) {
+    val state = viewModel.uiState
+    val settings = state.settings ?: return@SettingsMenuPage
+    androidx.lifecycle.compose.LifecycleResumeEffect(viewModel) {
+        viewModel.refreshCacheUsage()
+        onPauseOrDispose { }
+    }
     SettingsGroupTitle("播放与记录")
-    SettingsMenuEntry(SettingsCategory.Playback.title) { onOpenCategory(SettingsCategory.Playback) }
-    SettingsMenuEntry("观看记录", onOpenHistory)
-    SettingsGroupTitle("数据源")
-    SettingsMenuEntry("规则管理", onOpenRules)
+    Card {
+        SuperSwitch(settings.wifiOnlyPlay, viewModel::setWifiOnlyPlay, "仅 Wi-Fi 自动播放")
+        SettingsMenuEntry("观看记录", onClick = onOpenHistory)
+    }
+    SettingsGroupTitle("资源")
+    Card {
+        val count = state.sources.count { it.id in settings.enabledSourceIds }
+        SettingsMenuEntry("规则管理", "已启用 $count / ${state.sources.size}", onOpenRules)
+    }
     SettingsGroupTitle("应用")
-    SettingsMenuEntry(SettingsCategory.Appearance.title) { onOpenCategory(SettingsCategory.Appearance) }
-    SettingsMenuEntry(SettingsCategory.Storage.title) { onOpenCategory(SettingsCategory.Storage) }
+    Card {
+        SettingsMenuEntry("外观", if (settings.themeMode == AppThemeMode.NIGHT) "夜间" else "日间") {
+            onOpenCategory(SettingsCategory.Appearance)
+        }
+        SettingsMenuEntry("存储与缓存", state.cacheUsage?.totalBytes?.toReadableSize()) {
+            onOpenCategory(SettingsCategory.Storage)
+        }
+    }
     SettingsGroupTitle("关于与诊断")
-    SettingsMenuEntry("关于软件与更新", onOpenAbout)
-    SettingsMenuEntry(SettingsCategory.Diagnostics.title) { onOpenCategory(SettingsCategory.Diagnostics) }
+    Card {
+        SettingsMenuEntry("诊断日志", if (state.diagnosticLogStatus.enabled) "已开启" else "已关闭") {
+            onOpenCategory(SettingsCategory.Diagnostics)
+        }
+        SettingsMenuEntry("关于软件与更新", BuildConfig.VERSION_NAME, onOpenAbout)
+    }
 }
 
 private val SettingsPagePadding = PaddingValues(start = 20.dp, end = 20.dp, bottom = 20.dp, top = 8.dp)
@@ -97,52 +128,39 @@ private fun SettingsPageLayout(
     actions: @Composable RowScope.() -> Unit,
     content: @Composable ColumnScope.() -> Unit
 ) {
-    AdaptiveWidthBox(windowClass, Modifier.fillMaxSize()) {
-        Column(Modifier.fillMaxSize()) {
-            Row(
-                modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp).padding(end = 16.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                if (onBack != null) {
-                    IconButton(onClick = onBack) {
-                        Icon(painterResource(R.drawable.ic_arrow_back), contentDescription = "返回")
+    val dark = MaterialTheme.colorScheme.background.luminance() < 0.5f
+    val controller = remember(dark) { ThemeController(if (dark) ColorSchemeMode.Dark else ColorSchemeMode.Light) }
+    MiuixTheme(controller) {
+        AdaptiveWidthBox(windowClass, Modifier.fillMaxSize().background(MiuixTheme.colorScheme.surface)) {
+            Column(Modifier.fillMaxSize()) {
+                Row(
+                    modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp).padding(end = 16.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    if (onBack != null) {
+                        IconButton(onClick = onBack) {
+                            Icon(painterResource(R.drawable.ic_arrow_back), contentDescription = "返回")
+                        }
                     }
+                    Text(
+                        title,
+                        Modifier.weight(1f).padding(start = if (onBack == null) 20.dp else 4.dp),
+                        style = if (onBack == null) MaterialTheme.typography.headlineLarge else MaterialTheme.typography.headlineSmall
+                    )
+                    actions()
                 }
-                Text(
-                    title,
-                    Modifier.weight(1f).padding(start = if (onBack == null) 20.dp else 4.dp),
-                    style = MaterialTheme.typography.headlineSmall
-                )
-                actions()
+                content()
             }
-            content()
         }
     }
 }
 
 @Composable
-internal fun SettingsMenuEntry(title: String, onClick: () -> Unit) {
-    Row(
-        modifier = Modifier.fillMaxWidth()
-            .background(MaterialTheme.colorScheme.surface)
-            .clickable(onClick = onClick)
-            .heightIn(min = 56.dp)
-            .padding(horizontal = 16.dp, vertical = 8.dp),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        Text(
-            text = title,
-            modifier = Modifier.weight(1f).padding(end = 16.dp),
-            style = MaterialTheme.typography.bodyLarge,
-            color = MaterialTheme.colorScheme.onSurface
-        )
-        Icon(
-            painterResource(R.drawable.ic_arrow_back),
-            contentDescription = null,
-            modifier = Modifier.rotate(180f),
-            tint = MaterialTheme.colorScheme.onSurfaceVariant
-        )
-    }
+internal fun SettingsMenuEntry(title: String, value: String? = null, onClick: () -> Unit) {
+    SuperArrow(title, rightActions = {
+        if (value != null) Text(value, Modifier.padding(end = 6.dp), color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+            style = MaterialTheme.typography.bodyMedium)
+    }, onClick = onClick)
 }
 
 @Composable

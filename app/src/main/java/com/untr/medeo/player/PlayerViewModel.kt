@@ -132,6 +132,9 @@ class PlayerViewModel @Inject constructor(
     private val requestedEpisodeIndex =
         savedStateHandle.get<String>("episodeIndex")?.toIntOrNull() ?: 0
 
+    var preferredSpeed = 1f
+        private set
+
     var playSourceIndex by mutableIntStateOf(
         requestedPlaySourceIndex.coerceAtLeast(0)
     )
@@ -287,9 +290,15 @@ class PlayerViewModel @Inject constructor(
         return resumePositionForSelection(playSource, episodeIndex, progress)
     }
 
+    fun selectSpeed(speed: Float) {
+        preferredSpeed = speed
+        viewModelScope.launch { settingsStore.setPlaybackSpeed(speed) }
+    }
+
     private fun load() {
         viewModelScope.launch {
             val settings = settingsStore.settings.first()
+            preferredSpeed = settings.playbackSpeed
             val network = networkMonitor.snapshot()
             if (sourceId.isBlank() || vodId <= 0L) {
                 uiState = PlayerUiState(

@@ -41,7 +41,8 @@ data class AppSettings(
     val themeMode: AppThemeMode,
     val installedRules: InstalledRuleSet? = null,
     val ruleSetRevision: Long = 0,
-    val localRules: List<RuleSource> = emptyList()
+    val localRules: List<RuleSource> = emptyList(),
+    val playbackSpeed: Float = 1f
 )
 
 enum class AppThemeMode {
@@ -87,6 +88,7 @@ class SettingsStore @Inject constructor(
                 mediaCacheMb = mediaCacheMb(preferences[Keys.MEDIA_CACHE_MB]),
                 imageCacheMb = imageCacheMb(preferences[Keys.IMAGE_CACHE_MB]),
                 httpCacheMb = httpCacheMb(preferences[Keys.HTTP_CACHE_MB]),
+                playbackSpeed = (preferences[Keys.SPEED_PERCENT] ?: 100) / 100f,
                 wifiOnlyPlay = preferences[Keys.WIFI_ONLY_PLAY] ?: false,
                 sourceManifestUrl = preferences[Keys.SOURCE_MANIFEST_URL].orEmpty(),
                 remoteSourceManifestJson = preferences[Keys.REMOTE_SOURCE_MANIFEST_JSON],
@@ -137,6 +139,24 @@ class SettingsStore @Inject constructor(
                 HotContentType.fromStoredValue(preferences[Keys.HOME_CONTENT_KIND])
             }
             .first()
+
+    suspend fun setPlaybackSpeed(speed: Float) {
+        context.settingsDataStore.edit { it[Keys.SPEED_PERCENT] = (speed * 100).toInt() }
+    }
+
+    internal suspend fun replaceEnabledSources(expected: AppSettings, ids: Set<String>): Boolean {
+        var applied = false
+        context.settingsDataStore.edit { prefs ->
+            if ((prefs[Keys.ENABLED_SOURCES] ?: defaultEnabledSourceIds) == expected.enabledSourceIds &&
+                (prefs[Keys.RULE_SET_REVISION] ?: 0L) == expected.ruleSetRevision &&
+                decodeLocalRules(prefs[Keys.LOCAL_RULES]) == expected.localRules
+            ) {
+                prefs[Keys.ENABLED_SOURCES] = ids
+                applied = true
+            }
+        }
+        return applied
+    }
 
     suspend fun setSourceEnabled(sourceId: String, enabled: Boolean) {
         context.settingsDataStore.edit { preferences ->
@@ -344,6 +364,7 @@ class SettingsStore @Inject constructor(
         val RULE_SET_REVISION = longPreferencesKey("rule_set_revision")
         val LOCAL_RULES = stringPreferencesKey("local_rules_json")
         val DISCLAIMER_ACCEPTED = booleanPreferencesKey("disclaimer_accepted")
+        val SPEED_PERCENT = intPreferencesKey("playback_speed_percent")
         val THEME_MODE = stringPreferencesKey("theme_mode")
         val SEARCH_HISTORY = stringPreferencesKey("search_history")
     }

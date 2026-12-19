@@ -9,6 +9,8 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.LinearProgressIndicator
+import com.untr.medeo.data.local.SourceHealthStatus
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
@@ -54,15 +56,28 @@ internal fun RulesScreen(
         exportId = null
     }
     val enabledSources = settings?.enabledSourceIds
-    val sources = remember(state.sources, query, filter, enabledSources) {
+    var sortByTime by rememberSaveable { mutableStateOf(false) }
+    val health = remember(state.sources, state.sourceHealth) {
+        state.sources.associate { source ->
+            source.id to state.sourceHealth[source.id]?.takeIf {
+                it.baseUrl == source.baseUrl || (it.baseUrl == null && !source.isRemote && !source.isLocal)
+            }
+        }
+    }
+    val sources = remember(state.sources, query, filter, enabledSources, health, sortByTime) {
         state.sources.filter { source ->
             (source.name.contains(query, true) || source.id.contains(query, true)) &&
                 when (filter) {
                     1 -> enabledSources?.contains(source.id) == true
                     2 -> source.isRemote
                     3 -> source.isLocal
+                    4 -> health[source.id]?.status == SourceHealthStatus.AVAILABLE
+                    5 -> health[source.id]?.status == SourceHealthStatus.UNAVAILABLE
+                    6 -> health[source.id] == null
                     else -> true
                 }
+        }.let { matches ->
+            if (sortByTime) matches.sortedBy { health[it.id]?.durationMs ?: Long.MAX_VALUE } else matches
         }
     }
     SettingsPage("规则管理", windowClass, onBack, actions = {
@@ -76,11 +91,54 @@ internal fun RulesScreen(
             return@SettingsPage
         }
         item {
-            SettingsMenuEntry("规则仓库", onOpenRepository)
+            top.yukonga.miuix.kmp.basic.Card { SettingsMenuEntry("规则仓库", onClick = onOpenRepository) }
         }
         item {
             Text("已启用 ${state.sources.count { it.id in settings.enabledSourceIds }} 条 · 共 ${state.sources.size} 条",
                 color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+        item {
+            SettingSectionCard {
+                val batch = state.batch
+                val ready = !state.refreshingSources && !state.savingBatch && state.testingSourceIds.isEmpty() && state.sources.isNotEmpty()
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+                    Text("API 连通性", style = MaterialTheme.typography.titleMedium)
+                    if (batch?.running == true) {
+                        TextButton(onClick = viewModel::cancelBatch) { Text("取消测试") }
+                    } else {
+                        TextButton(onClick = { viewModel.testAll() }, enabled = ready) { Text("测试全部") }
+                    }
+                }
+                Text("含未启用规则，API 可用不代表视频可播放", style = MaterialTheme.typography.bodySmall)
+                if (batch != null) {
+                    LinearProgressIndicator(progress = { batch.results.size.toFloat() / batch.total },
+                        modifier = Modifier.fillMaxWidth().padding(vertical = 10.dp))
+                    Text("${batch.results.size}/${batch.total} · 可用 ${batch.available.size} · 不可用 ${batch.failed.size}")
+                    if (!batch.running) {
+                        val enabled = settings.enabledSourceIds
+                        val target = batch.target(enabled, false)
+                        if (batch.available.isEmpty()) Text("全部失败，请检查网络，已保留原开关")
+                        else if (target == enabled) Text("开关已与测试结果一致")
+                        else Text("将开启 ${(target - enabled).size} 条，关闭 ${(enabled - target).size} 条，含手动关闭的可用项",
+                            style = MaterialTheme.typography.bodySmall)
+                        Row {
+                            TextButton(onClick = { viewModel.applyBatch() }, enabled = ready && target != enabled) {
+                                Text("按结果启停")
+                            }
+                            TextButton(onClick = { viewModel.applyBatch(closeOnly = true) },
+                                enabled = ready && batch.target(enabled, true) != enabled) { Text("仅关闭不可用") }
+                        }
+                        if (batch.failed.isNotEmpty()) {
+                            TextButton(onClick = { viewModel.testAll(retry = true) }, enabled = ready) { Text("重测失败项") }
+                        }
+                    }
+                }
+                state.sourceHealthMessage?.let { Text(it, style = MaterialTheme.typography.bodySmall) }
+                if (state.undo != null) {
+                    TextButton(onClick = { viewModel.applyBatch(undo = true) }, enabled = ready) { Text("撤销上次启停") }
+                }
+            }
         }
         state.ruleUpdateMessage?.let { message -> item { Text(message, style = MaterialTheme.typography.bodySmall) } }
         item {
@@ -89,20 +147,25 @@ internal fun RulesScreen(
         }
         item {
             InstantTabRow(
-                listOf("全部", "已启用", "远端", "本地").mapIndexed { index, label ->
+                listOf("全部", "已启用", "远端", "本地", "可用", "不可用", "未测试").mapIndexed { index, label ->
                     InstantTabItem(index.toString(), label)
                 },
                 filter, { filter = it }
             )
         }
-        state.sourceHealthMessage?.let { message -> item { Text(message) } }
+        item {
+            TextButton(onClick = { sortByTime = !sortByTime }) {
+                Text(if (sortByTime) "耗时从短到长 · 恢复默认" else "按耗时排序")
+            }
+        }
         if (sources.isEmpty()) item { Text("暂无符合条件的规则", Modifier.padding(vertical = 24.dp)) }
         items(sources, key = { it.id }, contentType = { "rule" }) { source ->
             Column {
                 SourceRow(
                     source, source.id in settings.enabledSourceIds, state.sourceHealth[source.id],
                     source.id in state.testingSourceIds,
-                    { viewModel.setSourceEnabled(source.id, it) }, { viewModel.testSource(source) }
+                    { viewModel.setSourceEnabled(source.id, it) }, { viewModel.testSource(source) },
+                    canTest = state.batch?.running != true
                 )
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
                     TextButton(onClick = {
