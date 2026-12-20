@@ -1,66 +1,76 @@
-# Medeo
-
-[English](README-en.md)
-
-一个给自己用的 Android 影视发现与播放工具：看热榜、跨源搜索、选集播放，收藏和观看进度都保存在本机。
-
-**[下载最新版 APK](https://github.com/UntR/Medeo/releases/latest)**
-
-> Medeo 不提供或托管影视内容；搜索结果和播放地址来自用户启用的数据源。
-
-## 截图
-
-<p>
-  <img src="docs/screenshots/settings.png" alt="Medeo 设置首页" width="30%" />
-  <img src="docs/screenshots/rules.png" alt="Medeo 规则管理与数据源" width="30%" />
-  <img src="docs/screenshots/about.png" alt="Medeo v0.2.0 关于页与更新检查" width="30%" />
+<p align="center">
+  <img src="docs/medeo-logo-preview.svg" width="88" alt="Medeo" />
+</p>
+<h1 align="center">Medeo</h1>
+<p align="center"><strong>你不能让我买了 VIP，还要买 VVIP，还要我买 VVVIP。</strong></p>
+<p align="center">免费开源的 Android 影视播放器。跨源找片，换源续播，收藏和进度都留在本机。</p>
+<p align="center">
+  <a href="https://github.com/UntR/Medeo/releases/latest"><strong>下载最新版 APK</strong></a> ·
+  <a href="#界面预览">界面预览</a> ·
+  <a href="#更新计划">更新计划</a> ·
+  <a href="#意见与反馈">意见与反馈</a> ·
+  <a href="README-en.md">English</a>
 </p>
 
-<img src="docs/screenshots/player-episodes.png" alt="Medeo 横屏播放器的选集侧栏" width="92%" />
+> [!IMPORTANT]
+> **Medeo 完全免费。如果你花钱购买了这款应用，你就被骗了。**
+>
+> 请从 [GitHub Releases](https://github.com/UntR/Medeo/releases/latest) 下载正式版。无需注册、购买会员或支付激活费。
 
-播放器演示素材为 *Big Buck Bunny*，© 2008 Blender Foundation / www.bigbuckbunny.org。[CC BY 3.0 授权说明](https://peach.blender.org/about/)
+## 界面预览
 
-## v0.2.0
+| 热门推荐 | 拖动预览与选集 | 设置与规则管理 |
+| :---: | :---: | :---: |
+| ![日间模式下的剧集推荐和分类筛选](docs/screenshots/home.png) | ![拖动进度条时的缩略图和单列选集](docs/screenshots/seek.png) | ![设置主页中的规则管理、外观和免费提示](docs/screenshots/settings.png) |
 
-- 底栏「设置」直达分类菜单，集中访问播放、观看记录、规则管理和更新检查。
-- 随 APK 提供 93 条 CMS JSON 源，新加入的源默认关闭。[全量接口清单](docs/rules/interfaces.md)另保留 6 条 XML 入口和 86 条 Kazumi 规则记录，供查阅。
-- 播放器更新了横屏控制和选集侧栏。Android TV 增加桌面启动入口和横幅。
+**横屏播放 · 夜间模式**　从右侧打开播放工具，调整倍速、切换线路或设置定时关闭。
 
-## 能做什么
+![横屏播放器与夜间播放工具面板](docs/screenshots/player-landscape.png)
 
-- 浏览热门影视，也可以同时搜索多个数据源；某个源不可用时，其他结果仍会正常显示。
-- 在详情页切换数据源、播放线路和集数。
-- 使用 Media3/ExoPlayer 播放 HLS 和 MP4 视频，支持横屏、倍速和长按临时 2 倍速。
-- 在本机保存收藏和观看进度；设置页可以管理数据源、主题和缓存。
-- 在「设置 → 规则管理」导入、导出规则并访问 [CMS 规则仓库](docs/rules/README.md)，在「设置 → 关于软件与更新」查看版本和检查更新。
+## 主要功能
 
-## 安装
+- **找片**　浏览电影和剧集热榜，按分类筛选，或同时搜索多个已启用的数据源。个别源请求失败时，仍可查看其他源的结果。
+- **换源续播**　播放出错时尝试匹配其他线路的同一集并保留进度。遇到无法确定的集名，可手动选集。
+- **追剧**　按影片设置片头片尾，连播前有 5 秒倒计时。睡前可以选择播完本集、再看几集或定时停止。
+- **播放控制**　支持 0.5～3 倍速、长按临时变速、画中画、字幕样式、音画同步和本集书签。拖动时优先显示缓存中的预览图。
+- **播放监控**　查看分辨率、帧率、网速和卡顿情况，结合本机播放记录选择线路。
 
-1. 从 [GitHub Releases](https://github.com/UntR/Medeo/releases/latest) 下载最新 APK。
-2. 在 Android 设备上允许当前文件管理器或浏览器安装未知来源应用。
-3. 安装后首次启动，阅读并确认免责声明。
+## 安装与更新
 
-系统要求：Android 7.0 或更高版本。
+1. 使用 Android 7.0 或更高版本，打开 [最新发布页](https://github.com/UntR/Medeo/releases/latest)，在 **Assets** 下下载以 `.apk` 结尾的文件。
+2. 打开 APK，按系统提示安装。已安装同签名正式版的用户可直接覆盖升级，无需先卸载。
+3. 首次启动时阅读免责声明，在「设置 → 规则管理」中选择有权使用的数据源。你也可以[查看规则说明](https://github.com/UntR/Medeo/blob/main/docs/rules/README.md)。
 
-当前 Android application id 为 `com.untr.medeo`。如果设备上曾安装旧包名版本，它不会被覆盖升级。
+在「设置 → 关于软件与更新」中检查新版本，或查看 [v0.2.6 更新说明](https://github.com/UntR/Medeo/releases/tag/v0.2.6)。
 
-## 数据与内容说明
+## 更新计划
 
-- 使用数据源前，请确认你拥有相应授权，并遵守所在地法律法规和版权要求。
-- 收藏、观看进度、设置和缓存都保存在本机；缓存可以在设置页清理。
-- 不包含账号、云同步、广告或统计分析，也不提供视频下载、导出和分享功能。
+**拖延症正在努力克服中**
 
-## 致谢
+以下功能仍在评估，**v0.2.6 尚未提供超分或补帧**。版本号为候选目标，具体安排取决于实机测试。
 
-Medeo 的产品和交互参考了以下开源项目：
+| 候选版本 | 方向 | 计划与验收重点 |
+| --- | --- | --- |
+| v0.2.7 | 超分与画质增强 | 先测试轻量锐化，再评估低清视频放大、动漫线条增强和去色带。用同一帧对比开关效果，检查字幕边缘、噪点和暗部细节。 |
+| v0.2.8 | 实验性补帧 | 计划测试 24→48、25→50、30→60 fps。默认关闭，倍速时停用。重点检查快速运动和镜头切换时的重影、画面变形与音画同步。 |
 
-- [LibreTV](https://github.com/LibreSpark/LibreTV)
-- [OrionTV](https://github.com/orion-lib/OrionTV)
-- [LunaTV](https://github.com/MoonTechLab/LunaTV)
-- [Kazumi](https://github.com/Predidit/Kazumi)
+两项功能都会对比长时间播放时的耗电、温升和掉帧情况。计划保留原始画面选项，性能不足时自动回退。
 
-Medeo 是独立的 Android 实现，没有打包或复用这些项目的代码。
+## 意见与反馈
 
-## License
+欢迎分享使用体验、提出功能建议或报告问题。
 
-本项目采用 [MIT License](LICENSE)。
+- [提交 GitHub Issue](https://github.com/UntR/Medeo/issues/new) · [查看已有反馈](https://github.com/UntR/Medeo/issues)
+- 电子邮箱：[nnericzhang@gmail.com](mailto:nnericzhang@gmail.com)
+
+报告问题时，请尽量附上手机型号、Android 版本、Medeo 版本、复现步骤和实际现象。发送截图或日志前，请遮住个人信息、私有接口地址和访问令牌。
+
+## 内容与隐私
+
+Medeo 不提供或托管影视内容。搜索结果和播放地址来自你启用的数据源，请仅访问已获授权的内容，并遵守所在地法律法规及版权要求。
+
+收藏、观看进度、设置和缓存保存在本机。应用不含广告或统计分析，不提供账号、云同步、视频下载或导出功能。可在「设置 → 存储与缓存」清理缓存。
+
+## 许可证
+
+[MIT License](https://github.com/UntR/Medeo/blob/main/LICENSE)

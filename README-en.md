@@ -1,66 +1,76 @@
-# Medeo
+<p align="center">
+  <img src="docs/medeo-logo-preview.svg" width="88" alt="Medeo" />
+</p>
+<h1 align="center">Medeo</h1>
+<p align="center"><strong>You can’t make me pay for VIP, then VVIP, then VVVIP.</strong></p>
+<p align="center">A free, open-source video player for Android. Search across sources, switch streams without losing your place, and keep favorites and progress on your device.</p>
+<p align="center">
+  <a href="https://github.com/UntR/Medeo/releases/latest"><strong>Download APK</strong></a> ·
+  <a href="#screenshots">Screenshots</a> ·
+  <a href="#roadmap">Roadmap</a> ·
+  <a href="#feedback">Feedback</a> ·
+  <a href="README.md">简体中文</a>
+</p>
 
-[简体中文](README.md)
-
-Medeo is a personal Android app for discovering and streaming media: browse popular titles, search across sources, pick an episode, and keep favorites and watch progress on your device.
-
-**[Download the latest APK](https://github.com/UntR/Medeo/releases/latest)**
-
-> Medeo does not provide or host media. Search results and playback URLs come from sources enabled by the user.
+> [!IMPORTANT]
+> **Medeo is completely free. If someone charged you for this app, you were scammed.**
+>
+> Download the official APK from [GitHub Releases](https://github.com/UntR/Medeo/releases/latest). No account, paid membership, or activation fee is required.
 
 ## Screenshots
 
-<p>
-  <img src="docs/screenshots/settings.png" alt="Medeo Settings tab" width="30%" />
-  <img src="docs/screenshots/rules.png" alt="Medeo source rules" width="30%" />
-  <img src="docs/screenshots/about.png" alt="Medeo v0.2.0 About and update checks" width="30%" />
-</p>
+| Discover | Seek and select episodes | Settings |
+| :---: | :---: | :---: |
+| ![Trending shows and category filters](docs/screenshots/home.png) | ![Seek preview and episode list](docs/screenshots/seek.png) | ![Source management, appearance, and free app notice](docs/screenshots/settings.png) |
 
-<img src="docs/screenshots/player-episodes.png" alt="Episode selection in the landscape player" width="92%" />
+**Landscape playback in dark mode** — Open the panel on the right to adjust speed, switch streams, or set a sleep timer.
 
-Player demo footage from *Big Buck Bunny*, © 2008 Blender Foundation / www.bigbuckbunny.org. [CC BY 3.0 license information](https://peach.blender.org/about/)
-
-## v0.2.0
-
-- The Settings tab opens playback options, watch history, rule management, and update checks.
-- The APK bundles 93 CMS JSON sources. New sources are disabled by default. The [full interface inventory](docs/rules/interfaces.md) also records six XML endpoints and 86 Kazumi rules for reference.
-- The landscape player has updated controls and an episode sidebar. Android TV has a launcher entry and banner.
+![Landscape player with the playback tools open](docs/screenshots/player-landscape.png)
 
 ## Features
 
-- Browse popular titles or search several sources at once; one unavailable source does not affect the others.
-- Switch sources, playback lines, and episodes from the detail page.
-- Play HLS and MP4 video with Media3/ExoPlayer, with landscape mode, speed controls, and temporary 2x playback on long press.
-- Keep favorites and watch progress on your device, and manage sources, themes, and caches in Settings.
-- Import and export sources under Settings → Rule Management, or sync a [CMS rule repository](docs/rules/README.md).
+- **Discover** trending movies and shows, filter by category, or search enabled sources together. Results from other sources remain available if one fails.
+- **Resume across streams.** If playback fails, Medeo tries to match the episode on another stream and resume at your last position. You can choose manually when the match is uncertain.
+- **Watch a series.** Set intro and outro skips per title. Cancel autoplay during the five-second countdown, or stop after a time interval or a set number of episodes.
+- **Control playback.** Choose 0.5× to 3× speed, hold to change speed temporarily, use picture-in-picture, adjust subtitles and audio sync, and bookmark scenes. Seek previews use cached video when available.
+- **Monitor playback.** Check resolution, frame rate, network speed, and stalls. Compare streams using playback history on your device.
 
-## Installation
+## Installation and updates
 
-1. Download the latest APK from [GitHub Releases](https://github.com/UntR/Medeo/releases/latest).
-2. Allow APK installation from your browser or file manager on the Android device.
-3. Launch the app and accept the first-run disclaimer.
+1. On Android 7.0 or later, open the [latest release](https://github.com/UntR/Medeo/releases/latest) and download the file ending in `.apk` under **Assets**.
+2. Open the APK and follow the installation prompts. You can install updates over an official build with the same signing certificate.
+3. Read the notice on first launch. Under **设置 → 规则管理**, enable sources you are authorized to use. See the [source rules guide](https://github.com/UntR/Medeo/blob/main/docs/rules/README.md).
 
-System requirement: Android 7.0 or later.
+Check for updates under **设置 → 关于软件与更新** or read the [v0.2.6 release notes](https://github.com/UntR/Medeo/releases/tag/v0.2.6).
 
-The Android application ID is `com.untr.medeo`. If an older package-ID build is already installed, this build will not replace it as an in-place update.
+## Roadmap
 
-## Data And Content
+**Working hard to beat procrastination.**
 
-- Before using a source, make sure you have the required authorization and follow applicable copyright laws and local regulations.
-- Favorites, watch progress, settings, and caches stay on your device; caches can be cleared from Settings.
-- There are no accounts, cloud sync, ads, or analytics, and the app does not support downloading, exporting, or sharing video files.
+**Super-resolution and frame interpolation are not included in v0.2.6.** Target versions are tentative and depend on device testing.
 
-## Acknowledgements
+| Target | Feature | Evaluation plan |
+| --- | --- | --- |
+| v0.2.7 | Super-resolution and image quality | Start with lightweight sharpening, then evaluate upscaling, animation line enhancement, and debanding. Compare identical frames for subtitle edges, noise, and shadow detail. |
+| v0.2.8 | Experimental frame interpolation | Test 24→48, 25→50, and 30→60 fps. Keep it off by default and disable it at other playback speeds. Check fast movement and cuts for ghosting, distortion, and sync issues. |
 
-Medeo's product and interactions were inspired by these open-source projects:
+We plan to measure battery drain, temperature, and dropped frames during extended playback, with an option to keep the original image and automatic fallback when performance drops.
 
-- [LibreTV](https://github.com/LibreSpark/LibreTV)
-- [OrionTV](https://github.com/orion-lib/OrionTV)
-- [LunaTV](https://github.com/MoonTechLab/LunaTV)
-- [Kazumi](https://github.com/Predidit/Kazumi)
+## Feedback
 
-Medeo is an independent Android implementation and does not bundle or reuse code from these projects.
+Suggestions, usability feedback, and bug reports are welcome.
+
+- [Open a GitHub issue](https://github.com/UntR/Medeo/issues/new) · [Browse existing issues](https://github.com/UntR/Medeo/issues)
+- Email [nnericzhang@gmail.com](mailto:nnericzhang@gmail.com)
+
+For bug reports, please include your device model, Android and Medeo versions, steps to reproduce, and what happened. Remove personal information, private endpoints, and access tokens from screenshots and logs.
+
+## Content and privacy
+
+Medeo does not provide or host video content. Search results and playback URLs come from sources you enable. Only access content you are authorized to use and follow applicable laws and copyright requirements.
+
+Favorites, progress, settings, and caches stay on your device. Medeo has no ads, analytics, accounts, cloud sync, video downloads, or video export. Clear the cache under **设置 → 存储与缓存**.
 
 ## License
 
-This project is licensed under the [MIT License](LICENSE).
+[MIT License](https://github.com/UntR/Medeo/blob/main/LICENSE)
