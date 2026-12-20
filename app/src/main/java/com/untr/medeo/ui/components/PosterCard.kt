@@ -7,60 +7,48 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
-import com.untr.medeo.data.model.VodItem
+import top.yukonga.miuix.kmp.basic.InfiniteProgressIndicator
+import top.yukonga.miuix.kmp.basic.Surface
+import top.yukonga.miuix.kmp.basic.Text
 
 @Composable
-fun PosterCard(
-    item: VodItem,
-    onClick: (VodItem) -> Unit,
-    modifier: Modifier = Modifier
+internal fun PosterCard(
+    title: String,
+    picture: String?,
+    modifier: Modifier = Modifier,
+    rating: String? = null,
+    loading: Boolean = false,
+    onClick: () -> Unit
 ) {
-    Column(
-        modifier = modifier
-            .clip(RoundedCornerShape(18.dp))
-            .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.45f))
-            .clickable { onClick(item) }
-            .padding(bottom = 6.dp)
-    ) {
-        Box(
-            modifier = Modifier
-                .fillMaxWidth()
-                .aspectRatio(2f / 3f)
-                .clip(RoundedCornerShape(18.dp))
-                .background(MaterialTheme.colorScheme.surfaceVariant)
-        ) {
-            AsyncImage(
-                model = rememberMedeoImageRequest(item.pic),
-                contentDescription = item.name,
-                contentScale = ContentScale.Crop,
-                modifier = Modifier.matchParentSize()
-            )
+    Column(modifier.clip(RoundedCornerShape(13.dp)).clickable(enabled = !loading, onClick = onClick)) {
+        Box(Modifier.fillMaxWidth().aspectRatio(2f / 3f).clip(RoundedCornerShape(13.dp))
+            .background(MaterialTheme.colorScheme.surfaceVariant)) {
+            Text(title.take(1), Modifier.align(Alignment.Center), style = MaterialTheme.typography.headlineLarge,
+                color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.35f))
+            AsyncImage(rememberMedeoImageRequest(picture), null, Modifier.matchParentSize(),
+                contentScale = ContentScale.Crop)
+            if (rating != null) {
+                Surface(Modifier.align(Alignment.BottomEnd).padding(5.dp),
+                    shape = RoundedCornerShape(7.dp), color = Color.Black.copy(alpha = 0.68f)) {
+                    Text(rating, Modifier.padding(horizontal = 6.dp, vertical = 2.dp),
+                        color = Color.White, style = MaterialTheme.typography.labelMedium)
+                }
+            }
+            if (loading) InfiniteProgressIndicator(modifier = Modifier.align(Alignment.Center).size(28.dp))
         }
-        Text(
-            text = item.name,
-            style = MaterialTheme.typography.bodyMedium,
-            maxLines = 2,
-            minLines = 2,
-            overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.padding(start = 8.dp, end = 8.dp, top = 8.dp)
-        )
-        Text(
-            text = item.remarks.orEmpty(),
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.padding(horizontal = 8.dp)
-        )
+        Text(title, Modifier.padding(horizontal = 2.dp, vertical = 6.dp),
+            style = MaterialTheme.typography.bodyMedium, maxLines = 2, overflow = TextOverflow.Ellipsis)
     }
 }

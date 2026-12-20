@@ -4,17 +4,13 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.items
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.LinearProgressIndicator
-import com.untr.medeo.data.local.SourceHealthStatus
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -22,15 +18,23 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.media3.common.util.UnstableApi
+import com.untr.medeo.data.local.SourceHealthStatus
 import com.untr.medeo.ui.adaptive.MedeoWindowClass
 import com.untr.medeo.ui.components.InstantTabItem
 import com.untr.medeo.ui.components.InstantTabRow
 import com.untr.medeo.ui.components.LoadingState
+import com.untr.medeo.ui.components.MedeoButton
+import com.untr.medeo.ui.components.MedeoDialog
+import com.untr.medeo.ui.components.MedeoSearchField
+import com.untr.medeo.ui.components.MedeoTextButton as TextButton
+import top.yukonga.miuix.kmp.basic.LinearProgressIndicator
 
 @androidx.annotation.OptIn(UnstableApi::class)
 @Composable
@@ -91,11 +95,10 @@ internal fun RulesScreen(
             return@SettingsPage
         }
         item {
-            top.yukonga.miuix.kmp.basic.Card { SettingsMenuEntry("规则仓库", onClick = onOpenRepository) }
-        }
-        item {
-            Text("已启用 ${state.sources.count { it.id in settings.enabledSourceIds }} 条 · 共 ${state.sources.size} 条",
-                color = MaterialTheme.colorScheme.onSurfaceVariant)
+            val enabled = state.sources.count { it.id in settings.enabledSourceIds }
+            top.yukonga.miuix.kmp.basic.Card {
+                SettingsMenuEntry("规则仓库", "已启用 $enabled / ${state.sources.size}", onOpenRepository)
+            }
         }
         item {
             SettingSectionCard {
@@ -112,9 +115,13 @@ internal fun RulesScreen(
                 }
                 Text("含未启用规则，API 可用不代表视频可播放", style = MaterialTheme.typography.bodySmall)
                 if (batch != null) {
-                    LinearProgressIndicator(progress = { batch.results.size.toFloat() / batch.total },
+                    LinearProgressIndicator(progress = batch.results.size.toFloat() / batch.total,
                         modifier = Modifier.fillMaxWidth().padding(vertical = 10.dp))
-                    Text("${batch.results.size}/${batch.total} · 可用 ${batch.available.size} · 不可用 ${batch.failed.size}")
+                    Row(Modifier.fillMaxWidth().padding(bottom = 10.dp)) {
+                        BatchCount("已测试", "${batch.results.size}/${batch.total}", MaterialTheme.colorScheme.primary)
+                        BatchCount("可用", batch.available.size.toString(), Color(0xFF168A52))
+                        BatchCount("不可用", batch.failed.size.toString(), MaterialTheme.colorScheme.error)
+                    }
                     if (!batch.running) {
                         val enabled = settings.enabledSourceIds
                         val target = batch.target(enabled, false)
@@ -122,8 +129,8 @@ internal fun RulesScreen(
                         else if (target == enabled) Text("开关已与测试结果一致")
                         else Text("将开启 ${(target - enabled).size} 条，关闭 ${(enabled - target).size} 条，含手动关闭的可用项",
                             style = MaterialTheme.typography.bodySmall)
-                        Row {
-                            TextButton(onClick = { viewModel.applyBatch() }, enabled = ready && target != enabled) {
+                        FlowRow(Modifier.padding(top = 10.dp)) {
+                            MedeoButton(onClick = { viewModel.applyBatch() }, enabled = ready && target != enabled) {
                                 Text("按结果启停")
                             }
                             TextButton(onClick = { viewModel.applyBatch(closeOnly = true) },
@@ -142,8 +149,7 @@ internal fun RulesScreen(
         }
         state.ruleUpdateMessage?.let { message -> item { Text(message, style = MaterialTheme.typography.bodySmall) } }
         item {
-            OutlinedTextField(query, { query = it }, label = { Text("搜索规则名称或 ID") },
-                modifier = Modifier.fillMaxWidth(), singleLine = true)
+            MedeoSearchField(query, { query = it }, "搜索规则名称或 ID")
         }
         item {
             InstantTabRow(
@@ -183,7 +189,7 @@ internal fun RulesScreen(
     }
     RuleUpdateDialogs(viewModel)
     deleteId?.let { id ->
-        AlertDialog(
+        MedeoDialog(
             onDismissRequest = { deleteId = null },
             title = { Text("删除本地规则？") },
             text = { Text("删除后将使用同 ID 的远端或内置规则。") },
@@ -193,5 +199,13 @@ internal fun RulesScreen(
             }) { Text("删除") } },
             dismissButton = { TextButton(onClick = { deleteId = null }) { Text("取消") } }
         )
+    }
+}
+
+@Composable
+private fun androidx.compose.foundation.layout.RowScope.BatchCount(label: String, count: String, tint: Color) {
+    Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
+        Text(count, color = tint, style = MaterialTheme.typography.titleLarge)
+        Text(label, color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
     }
 }

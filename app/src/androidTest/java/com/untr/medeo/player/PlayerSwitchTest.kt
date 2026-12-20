@@ -4,7 +4,7 @@ import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModelStore
 import androidx.media3.common.util.UnstableApi
-import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
+import androidx.media3.datasource.DefaultDataSource
 import androidx.room.Room
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
@@ -49,7 +49,7 @@ class PlayerSwitchTest {
                 else -> listOf("EP03", "EP02", "EP01")
             }
             val urls = names.mapIndexed { index, name -> "$name\$https://example.com/$id/$index.m3u8" }.joinToString("#")
-            val payload = """{"code":1,"list":[{"vod_id":$id,"vod_name":"测试剧","vod_year":"2026","vod_play_from":"A","vod_play_url":"$urls"}]}"""
+            val payload = """{"code":1,"list":[{"vod_id":$id,"vod_name":"测试剧$id","vod_year":"2026","vod_play_from":"A","vod_play_url":"$urls"}]}"""
             Response.Builder().request(chain.request()).protocol(Protocol.HTTP_1_1).code(200).message("OK")
                 .body(payload.toResponseBody("application/json".toMediaType())).build()
         }.build()
@@ -67,7 +67,7 @@ class PlayerSwitchTest {
                     SavedStateHandle(mapOf("sourceId" to "dbzy", "vodId" to "1", "playSourceIndex" to "0", "episodeIndex" to "1")),
                     DetailRepository(VodClientFactory(client, moshi), catalog, PlaybackUrlValidator(client)),
                     selections, ProgressRepository(database.progressDao()), catalog, settings,
-                    NetworkMonitor(context), DiagnosticLogger(context), DefaultMediaSourceFactory(context)
+                    NetworkMonitor(context), DiagnosticLogger(context), DefaultDataSource.Factory(context)
                 )
                 store.put("player", vm)
             }

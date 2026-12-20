@@ -8,17 +8,20 @@ import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import androidx.media3.common.util.UnstableApi
-import androidx.media3.exoplayer.source.MediaSource
+import androidx.media3.datasource.DataSource
 import com.untr.medeo.data.api.SourceCatalog
 import com.untr.medeo.data.diagnostics.DiagnosticLogger
 import com.untr.medeo.data.local.SettingsStore
+import com.untr.medeo.data.local.PlayerPreferences
+import com.untr.medeo.data.local.LineSample
+import com.untr.medeo.data.local.lineScore
 import com.untr.medeo.data.local.WatchProgress
 import com.untr.medeo.data.model.Episode
 import com.untr.medeo.data.model.PlaySource
 import com.untr.medeo.data.model.VodDetail
 import com.untr.medeo.data.model.VodItem
-import com.untr.medeo.data.model.matchingEpisodeIndex
 import com.untr.medeo.data.model.adjacentEpisodeIndex
+import com.untr.medeo.data.model.matchingEpisodeIndex
 import com.untr.medeo.data.net.NetworkMonitor
 import com.untr.medeo.data.net.NetworkSnapshot
 import com.untr.medeo.data.repo.DetailRepository
@@ -123,7 +126,7 @@ class PlayerViewModel @Inject constructor(
     private val settingsStore: SettingsStore,
     private val networkMonitor: NetworkMonitor,
     private val diagnosticLogger: DiagnosticLogger,
-    val mediaSourceFactory: MediaSource.Factory
+    val mediaDataSourceFactory: DataSource.Factory
 ) : ViewModel() {
     private val sourceId: String = savedStateHandle["sourceId"] ?: ""
     private val vodId: Long = savedStateHandle.get<String>("vodId")?.toLongOrNull() ?: -1L
@@ -131,6 +134,31 @@ class PlayerViewModel @Inject constructor(
         savedStateHandle.get<String>("playSourceIndex")?.toIntOrNull() ?: 0
     private val requestedEpisodeIndex =
         savedStateHandle.get<String>("episodeIndex")?.toIntOrNull() ?: 0
+
+    var preferences by mutableStateOf(PlayerPreferences())
+        private set
+
+    fun updatePreferences(value: PlayerPreferences) {
+        preferences = value
+        viewModelScope.launch { settingsStore.savePlayerPreferences(value) }
+    }
+
+    fun recordLine(key: String, sample: LineSample) {
+        val lines = preferences.lines
+        updatePreferences(preferences.copy(lines = lines + (key to (lines[key].orEmpty() + sample).takeLast(20))))
+    }
+
+    internal fun routes(): List<PlayerRoute> = uiState.details.flatMapIndexed { d, detail ->
+        detail.playSources.mapIndexedNotNull { l, line ->
+            if (line.episodes.isEmpty()) return@mapIndexedNotNull null
+            val key = detail.item.sourceId + "|" + line.name
+            val samples = preferences.lines[key].orEmpty()
+            PlayerRoute(d, l, key, detail.item.sourceName + " · " + line.name,
+                samples.lineScore(), samples.size)
+        }
+    }
+
+    internal fun selectRoute(route: PlayerRoute) = requestSelection(route.detail, route.line)
 
     var preferredSpeed = 1f
         private set
@@ -181,7 +209,9 @@ class PlayerViewModel @Inject constructor(
         if (matched == null) {
             pendingSelection = PendingPlaybackSelection(targetDetailIndex, targetLineIndex)
         } else {
+            val position = resumePositionForCurrentEpisode()
             applySelection(targetDetailIndex, targetLineIndex, matched)
+            matchedResume = position
         }
     }
 
@@ -196,6 +226,7 @@ class PlayerViewModel @Inject constructor(
 
     private fun applySelection(targetDetailIndex: Int, targetLineIndex: Int, targetEpisodeIndex: Int) {
         if (uiState.episode(targetDetailIndex, targetLineIndex, targetEpisodeIndex) == null) return
+        matchedResume = null
         detailIndex = targetDetailIndex
         playSourceIndex = targetLineIndex
         episodeIndex = targetEpisodeIndex
@@ -243,6 +274,7 @@ class PlayerViewModel @Inject constructor(
         }
     }
 
+    private var matchedResume: Long? = null
     private var sessionProgress: WatchProgress? = null
 
     fun saveProgress(positionMs: Long, durationMs: Long) {
@@ -266,6 +298,7 @@ class PlayerViewModel @Inject constructor(
             durationMs = durationMs.coerceAtLeast(0L),
             updatedAt = System.currentTimeMillis()
         )
+        matchedResume = null
         sessionProgress = snapshot
         savedProgressByKey = savedProgressByKey + (detail.item.contentKey to snapshot)
         viewModelScope.launch {
@@ -281,6 +314,7 @@ class PlayerViewModel @Inject constructor(
     }
 
     fun resumePositionForCurrentEpisode(): Long {
+        matchedResume?.let { return it }
         val detail = currentDetail() ?: return 0L
         val progress = sessionProgress?.takeIf { it.contentKey == detail.item.contentKey }
             ?: savedProgressByKey[detail.item.contentKey]
@@ -298,6 +332,7 @@ class PlayerViewModel @Inject constructor(
     private fun load() {
         viewModelScope.launch {
             val settings = settingsStore.settings.first()
+            preferences = settingsStore.playerPreferences()
             preferredSpeed = settings.playbackSpeed
             val network = networkMonitor.snapshot()
             if (sourceId.isBlank() || vodId <= 0L) {

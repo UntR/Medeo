@@ -12,8 +12,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -24,6 +22,8 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
 import com.untr.medeo.data.model.VodItem
+import top.yukonga.miuix.kmp.basic.Surface
+import top.yukonga.miuix.kmp.basic.Text
 
 @Composable
 fun VodListRow(
@@ -38,8 +38,7 @@ fun VodListRow(
             .clickable { onClick(item) },
         color = MaterialTheme.colorScheme.surface,
         shape = RoundedCornerShape(18.dp),
-        shadowElevation = 1.dp,
-        tonalElevation = 1.dp
+        shadowElevation = 0.dp,
     ) {
         Row(
             modifier = Modifier

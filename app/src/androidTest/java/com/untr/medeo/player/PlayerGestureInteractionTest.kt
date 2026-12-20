@@ -18,6 +18,7 @@ import androidx.compose.ui.unit.dp
 import androidx.media3.common.PlaybackParameters
 import androidx.media3.common.Player
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.untr.medeo.data.local.PlayerPreferences
 import java.lang.reflect.Proxy
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
@@ -32,6 +33,7 @@ class PlayerGestureInteractionTest {
     private var speed = 1.5f
     private val seeks = mutableListOf<Long>()
     private var preview: Long? = null
+    private var zoom = 1f
     private var taps = 0
     private var doubleTaps = 0
     private val player = Proxy.newProxyInstance(Player::class.java.classLoader, arrayOf(Player::class.java)) { proxy, method, args ->
@@ -47,7 +49,7 @@ class PlayerGestureInteractionTest {
         }
     } as Player
 
-    private fun showSurface(locked: Boolean = false) {
+    private fun showSurface(locked: Boolean = false, preferences: PlayerPreferences = PlayerPreferences()) {
         compose.setContent {
             var feedback by remember { mutableStateOf("") }
             Box(Modifier.size(300.dp, 200.dp).testTag("surface").playerGestures(
@@ -55,7 +57,7 @@ class PlayerGestureInteractionTest {
                 {}, {}, { active, previous ->
                     speed = if (active) 2f else previous
                     feedback = speed.toString()
-                }
+                }, onZoom = { zoom *= it }, preferences = preferences
             )) { Text(feedback) }
         }
     }
@@ -107,6 +109,53 @@ class PlayerGestureInteractionTest {
             assertEquals(1, doubleTaps)
             assertEquals(0, taps)
             assertEquals(0, seeks.size)
+        }
+    }
+
+    @Test fun sideDoubleTapsSeekTenSecondsAndNeverTogglePlayback() {
+        showSurface()
+        compose.onNodeWithTag("surface").performTouchInput {
+            doubleClick(Offset(width * 0.1f, center.y))
+            doubleClick(Offset(width * 0.9f, center.y))
+        }
+        compose.mainClock.advanceTimeBy(400)
+        compose.runOnIdle {
+            assertEquals(listOf(50_000L, 70_000L), seeks)
+            assertEquals(0, taps + doubleTaps)
+        }
+    }
+
+    @Test fun disablingSwipeSeekKeepsCustomDoubleTapInterval() {
+        showSurface(preferences = PlayerPreferences(swipeSeek = false, doubleTapSeconds = 25))
+        compose.onNodeWithTag("surface").performTouchInput {
+            down(center)
+            moveBy(Offset(width * .25f, 0f))
+            up()
+            advanceEventTime(500)
+            doubleClick(Offset(width * .9f, center.y))
+        }
+        compose.runOnIdle {
+            assertNull(preview)
+            assertEquals(listOf(85_000L), seeks)
+        }
+    }
+
+    @Test fun pinchZoomCancelsSinglePointerGestures() {
+        showSurface()
+        compose.onNodeWithTag("surface").performTouchInput {
+            down(0, Offset(width * 0.3f, center.y))
+            down(1, Offset(width * 0.7f, center.y))
+            updatePointerTo(0, Offset(width * 0.1f, center.y))
+            updatePointerTo(1, Offset(width * 0.9f, center.y))
+            move()
+            up(1)
+            up(0)
+        }
+        compose.mainClock.advanceTimeBy(400)
+        compose.runOnIdle {
+            assertEquals(2f, zoom, 0.01f)
+            assertEquals(0, taps + doubleTaps + seeks.size)
+            assertNull(preview)
         }
     }
 

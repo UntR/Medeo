@@ -2,11 +2,13 @@ package com.untr.medeo.player
 
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.gestures.calculateZoom
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.unit.dp
 import androidx.media3.common.Player
+import com.untr.medeo.data.local.PlayerPreferences
 import kotlin.math.abs
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.coroutineScope
@@ -25,8 +27,12 @@ internal fun Modifier.playerGestures(
     onPreviewSeek: (Long?) -> Unit,
     onBrightnessDelta: (Float) -> Unit,
     onVolumeDelta: (Float) -> Unit,
-    onLongPressBoost: (Boolean, Float) -> Unit
-): Modifier = pointerInput(controlsLocked, player) {
+    onLongPressBoost: (Boolean, Float) -> Unit,
+    onZoom: (Float) -> Unit = {},
+    onSkip: (Int) -> Unit = {},
+    itemKey: Int = 0,
+    preferences: PlayerPreferences = PlayerPreferences()
+): Modifier = pointerInput(controlsLocked, player, itemKey, preferences) {
     coroutineScope {
         var pendingTap: Job? = null
         var lastTapTime = -1L
@@ -58,7 +64,21 @@ internal fun Modifier.playerGestures(
                     while (true) {
                         val event = awaitPointerEvent()
                         val change = event.changes.firstOrNull { it.id == down.id }
-                        if (change == null || event.changes.count { it.pressed } > 1 || change.isConsumed) {
+                        if (event.changes.count { it.pressed } >= 2) {
+                            hold?.cancel()
+                            pendingTap?.cancel()
+                            lastTapTime = -1
+                            cancelled = true
+                            onPreviewSeek(null)
+                            if (boosting) {
+                                boosting = false
+                                onLongPressBoost(false, originalSpeed)
+                            }
+                            if (!controlsLocked && preferences.pinch) onZoom(event.calculateZoom())
+                            event.changes.forEach { it.consume() }
+                            continue
+                        }
+                        if (cancelled || change == null || change.isConsumed) {
                             cancelled = true
                             break
                         }
@@ -71,8 +91,8 @@ internal fun Modifier.playerGestures(
                         total += delta
                         if (mode == null && !boosting && !controlsLocked && total.getDistance() > slop) {
                             mode = when {
-                                abs(total.x) > abs(total.y) * 1.2f -> GestureMode.Seek
-                                abs(total.y) > abs(total.x) * 1.2f ->
+                                preferences.swipeSeek && abs(total.x) > abs(total.y) * 1.2f -> GestureMode.Seek
+                                preferences.verticalGestures && abs(total.y) > abs(total.x) * 1.2f ->
                                     if (start.x < size.width / 2f) GestureMode.Brightness else GestureMode.Volume
                                 else -> null
                             }
@@ -107,7 +127,19 @@ internal fun Modifier.playerGestures(
                         if (doubleTap) {
                             pendingTap?.cancel()
                             lastTapTime = -1
-                            if (controlsLocked) onToggleControls() else onTogglePlay()
+                            val jump = when {
+                                start.x < size.width / 3f -> -preferences.doubleTapSeconds
+                                start.x > size.width * 2f / 3f -> preferences.doubleTapSeconds
+                                else -> 0
+                            }
+                            when {
+                                controlsLocked -> onToggleControls()
+                                jump == 0 -> onTogglePlay()
+                                duration > 0 && player.isCurrentMediaItemSeekable -> {
+                                    onSeekTo((origin + jump * 1000L).coerceIn(0, duration))
+                                    onSkip(jump)
+                                }
+                            }
                         } else {
                             lastTapTime = now
                             lastTapPosition = start

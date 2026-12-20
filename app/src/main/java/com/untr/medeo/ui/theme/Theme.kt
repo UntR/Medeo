@@ -1,16 +1,23 @@
 package com.untr.medeo.ui.theme
 
 import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.remember
+import top.yukonga.miuix.kmp.theme.ColorSchemeMode
+import top.yukonga.miuix.kmp.theme.LocalContentColor as MiuixContentColor
+import top.yukonga.miuix.kmp.theme.MiuixTheme
+import top.yukonga.miuix.kmp.theme.ThemeController
 
 private val DarkColorScheme = darkColorScheme(
     primary = TokyoNightPrimary,
     onPrimary = TokyoNightBackground,
     primaryContainer = TokyoNightPrimaryContainer,
-    onPrimaryContainer = ColorCompat.onTokyoPrimaryContainer,
+    onPrimaryContainer = TokyoNightPrimary,
     secondary = TokyoNightSecondary,
     onSecondary = TokyoNightBackground,
     secondaryContainer = TokyoNightSecondaryContainer,
@@ -71,8 +78,7 @@ private val LightColorScheme = lightColorScheme(
 private object ColorCompat {
     val daySecondaryDark = androidx.compose.ui.graphics.Color(0xFF252B72)
     val dayTertiaryDark = androidx.compose.ui.graphics.Color(0xFF5D1717)
-    val onTokyoPrimaryContainer = androidx.compose.ui.graphics.Color(0xFFEAF1FF)
-    val onTokyoSecondaryContainer = androidx.compose.ui.graphics.Color(0xFFE7F7D6)
+    val onTokyoSecondaryContainer = androidx.compose.ui.graphics.Color(0xFFE1EEFF)
     val tokyoTertiaryContainer = androidx.compose.ui.graphics.Color(0xFF4A2636)
     val onTokyoTertiaryContainer = androidx.compose.ui.graphics.Color(0xFFFFDCE5)
     val tokyoOutlineVariant = androidx.compose.ui.graphics.Color(0xFF2F3549)
@@ -91,9 +97,16 @@ fun MedeoTheme(
         else -> LightColorScheme
     }
 
-    MaterialTheme(
-        colorScheme = colorScheme,
-        typography = Typography,
-        content = content
-    )
+    val controller = remember(darkTheme) {
+        ThemeController(if (darkTheme) ColorSchemeMode.Dark else ColorSchemeMode.Light)
+    }
+    MaterialTheme(colorScheme = colorScheme, typography = Typography) {
+        MiuixTheme(controller) {
+            CompositionLocalProvider(
+                LocalContentColor provides colorScheme.onBackground,
+                MiuixContentColor provides colorScheme.onBackground,
+                content = content
+            )
+        }
+    }
 }

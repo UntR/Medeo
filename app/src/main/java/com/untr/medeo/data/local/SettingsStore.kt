@@ -1,6 +1,7 @@
 package com.untr.medeo.data.local
 
 import android.content.Context
+import kotlin.math.roundToInt
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
@@ -60,6 +61,16 @@ class SettingsStore @Inject constructor(
     @ApplicationContext private val context: Context,
     moshi: Moshi
 ) : HotListCacheStorage {
+    private val playerAdapter = moshi.adapter(PlayerPreferences::class.java)
+    private val playerKey = stringPreferencesKey("player_preferences_v1")
+
+    internal suspend fun playerPreferences(): PlayerPreferences =
+        context.settingsDataStore.data.first()[playerKey]?.let(playerAdapter::fromJson) ?: PlayerPreferences()
+
+    internal suspend fun savePlayerPreferences(value: PlayerPreferences) {
+        context.settingsDataStore.edit { it[playerKey] = playerAdapter.toJson(value) }
+    }
+
     private val hotListCacheAdapter = moshi.adapter(HotListCachePayload::class.java)
     private val hotListCachesAdapter = moshi.adapter(HotListCacheCollection::class.java)
     private val sourceHealthAdapter = moshi.adapter(SourceHealthPayload::class.java)
@@ -141,7 +152,7 @@ class SettingsStore @Inject constructor(
             .first()
 
     suspend fun setPlaybackSpeed(speed: Float) {
-        context.settingsDataStore.edit { it[Keys.SPEED_PERCENT] = (speed * 100).toInt() }
+        context.settingsDataStore.edit { it[Keys.SPEED_PERCENT] = (speed * 100).roundToInt() }
     }
 
     internal suspend fun replaceEnabledSources(expected: AppSettings, ids: Set<String>): Boolean {

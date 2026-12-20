@@ -1,30 +1,28 @@
 package com.untr.medeo.ui.settings
 
 import android.content.Intent
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.dp
 import androidx.core.net.toUri
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.media3.common.util.UnstableApi
 import com.untr.medeo.BuildConfig
-import com.untr.medeo.R
 import com.untr.medeo.data.repo.MEDEO_PROJECT_URL
 import com.untr.medeo.ui.adaptive.MedeoWindowClass
+import com.untr.medeo.ui.components.MedeoButton as Button
+import com.untr.medeo.ui.components.MedeoLogo
+import com.untr.medeo.ui.components.MedeoTextButton as TextButton
+import top.yukonga.miuix.kmp.basic.Surface
 
 @androidx.annotation.OptIn(UnstableApi::class)
 @Composable
@@ -46,7 +44,7 @@ internal fun AboutScreen(
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.spacedBy(10.dp)
             ) {
-                Image(painterResource(R.drawable.ic_medeo_logo_mark), "Medeo", Modifier.size(80.dp))
+                MedeoLogo(Modifier.size(80.dp))
                 Text("Medeo", style = MaterialTheme.typography.headlineLarge)
                 Text("${BuildConfig.VERSION_NAME} · ${BuildConfig.VERSION_CODE}", style = MaterialTheme.typography.bodyMedium)
             }
@@ -68,7 +66,7 @@ internal fun AboutScreen(
         item {
             SettingSectionCard {
                 Text("开源与反馈", style = MaterialTheme.typography.titleMedium)
-                Text("Medeo 采用 MIT License 开源。界面与交互参考 Kazumi，使用 Kotlin 和 Jetpack Compose 独立实现，设置页使用 Miuix（Apache 2.0）。",
+                Text("Medeo 采用 MIT License 开源。界面与交互参考 Kazumi，使用 Kotlin 和 Jetpack Compose 独立实现，界面组件使用 Miuix（Apache 2.0）。",
                     style = MaterialTheme.typography.bodyMedium)
                 TextButton(onClick = { open(MEDEO_PROJECT_URL) }) { Text("项目主页") }
                 TextButton(onClick = { open("$MEDEO_PROJECT_URL/issues") }) { Text("反馈问题") }

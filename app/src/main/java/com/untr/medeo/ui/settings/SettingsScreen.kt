@@ -10,27 +10,21 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
-import top.yukonga.miuix.kmp.basic.Slider
-import top.yukonga.miuix.kmp.basic.Switch
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.setValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.core.content.FileProvider
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.media3.common.util.UnstableApi
-import androidx.core.content.FileProvider
 import com.untr.medeo.data.api.VodSource
 import com.untr.medeo.data.diagnostics.DiagnosticLogStatus
 import com.untr.medeo.data.local.AppSettings
@@ -41,11 +35,17 @@ import com.untr.medeo.data.local.SourceHealthStatus
 import com.untr.medeo.data.repo.CacheUsage
 import com.untr.medeo.ui.adaptive.MedeoWindowClass
 import com.untr.medeo.ui.components.LoadingState
+import com.untr.medeo.ui.components.MedeoButton as Button
+import com.untr.medeo.ui.components.MedeoDialog
+import com.untr.medeo.ui.components.MedeoTextButton as TextButton
 import java.io.File
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 import kotlin.math.roundToInt
+import top.yukonga.miuix.kmp.basic.Slider
+import top.yukonga.miuix.kmp.basic.Switch
+import top.yukonga.miuix.kmp.basic.TextField
 
 @androidx.annotation.OptIn(UnstableApi::class)
 @Composable
@@ -111,7 +111,7 @@ internal fun RuleRepositoryScreen(
 internal fun RuleUpdateDialogs(viewModel: SettingsViewModel) {
     val state = viewModel.uiState
     state.ruleUpdatePreview?.let { preview ->
-        AlertDialog(
+        MedeoDialog(
             onDismissRequest = viewModel::dismissRuleUpdate,
             title = { Text("确认安装规则") },
             text = {
@@ -129,7 +129,7 @@ internal fun RuleUpdateDialogs(viewModel: SettingsViewModel) {
         )
     }
     state.localRuleImport?.let { rule ->
-        AlertDialog(
+        MedeoDialog(
             onDismissRequest = viewModel::dismissLocalImport,
             title = { Text("导入规则") },
             text = {
@@ -155,7 +155,7 @@ private fun RuleRepositorySettings(
     viewModel: SettingsViewModel
 ) {
     SettingSectionCard {
-        OutlinedTextField(
+        TextField(
             value = state.sourceManifestUrlDraft,
             onValueChange = viewModel::setSourceManifestUrlDraft,
             enabled = !state.refreshingSources,
@@ -163,8 +163,7 @@ private fun RuleRepositorySettings(
                 .fillMaxWidth()
                 .padding(top = 8.dp),
             singleLine = true,
-            label = { Text("规则目录 URL") },
-            placeholder = { Text("https://example.com/rules/index.json") }
+            label = "规则目录 URL"
         )
         val installed = settings.installedRules
         val summary = when {
@@ -360,7 +359,7 @@ internal fun CacheCard(
 ) {
     var showClearConfirmation by remember { mutableStateOf(false) }
     if (showClearConfirmation) {
-        AlertDialog(
+        MedeoDialog(
             onDismissRequest = { showClearConfirmation = false },
             title = { Text("清空全部缓存？") },
             text = {

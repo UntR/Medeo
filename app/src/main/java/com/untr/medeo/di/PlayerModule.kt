@@ -1,17 +1,14 @@
 package com.untr.medeo.di
 
-import android.content.Context
 import androidx.media3.common.util.UnstableApi
+import androidx.media3.datasource.DataSource
 import androidx.media3.datasource.cache.CacheDataSource
 import androidx.media3.datasource.okhttp.OkHttpDataSource
-import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
-import androidx.media3.exoplayer.source.MediaSource
 import com.untr.medeo.data.diagnostics.DiagnosticLogger
 import com.untr.medeo.player.PlayerCacheProvider
 import dagger.Module
 import dagger.Provides
 import dagger.hilt.InstallIn
-import dagger.hilt.android.qualifiers.ApplicationContext
 import dagger.hilt.components.SingletonComponent
 import javax.inject.Singleton
 import okhttp3.OkHttpClient
@@ -22,15 +19,14 @@ import okhttp3.OkHttpClient
 object PlayerModule {
     @Provides
     @Singleton
-    fun provideMediaSourceFactory(
-        @ApplicationContext context: Context,
+    fun provideMediaDataSourceFactory(
         @MediaOkHttpClient
         client: OkHttpClient,
         cacheProvider: PlayerCacheProvider,
         diagnosticLogger: DiagnosticLogger
-    ): MediaSource.Factory {
+    ): DataSource.Factory {
         val upstreamFactory = OkHttpDataSource.Factory(client)
-        val cacheFactory = CacheDataSource.Factory()
+        return CacheDataSource.Factory()
             .setCache(cacheProvider.cache)
             .setUpstreamDataSourceFactory(upstreamFactory)
             .setFlags(CacheDataSource.FLAG_IGNORE_CACHE_ON_ERROR)
@@ -56,8 +52,6 @@ object PlayerModule {
                     }
                 }
             )
-
-        return DefaultMediaSourceFactory(context).setDataSourceFactory(cacheFactory)
     }
 }
 

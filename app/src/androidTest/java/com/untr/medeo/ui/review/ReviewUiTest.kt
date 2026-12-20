@@ -1,6 +1,8 @@
 package com.untr.medeo.ui.review
 
 import android.graphics.Bitmap
+import androidx.compose.foundation.background
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
@@ -131,9 +133,54 @@ class ReviewUiTest {
         compose.onNodeWithText("第83集").performClick()
         assertEquals(82, selected)
         screenshot("episodes-83-font200")
-        compose.onNodeWithText("查找集名 / 集号").performTextReplacement("重聚")
+        compose.onNode(hasSetTextAction() and hasText("83")).performTextReplacement("重聚")
         compose.onNodeWithText("特别篇·重聚（上）——演员谈拍摄").assertIsDisplayed().performClick()
         assertEquals(100, selected)
+    }
+
+    @Test fun dateTitlesWrapInSeparateRowsAndKeepOriginalIndices() {
+        val name = "2026年12月19日 第十二期·冬日特辑（上）——幕后访谈"
+        val next = "2026-12-20"
+        val episodes = listOf(Episode(name, "first"), Episode(next, "second"))
+        var selected = -1
+        compose.setContent {
+            TestSize(320, 640, 2f) {
+                EpisodePicker(episodes, null, { selected = it }, Modifier.fillMaxSize())
+            }
+        }
+        val first = compose.onNodeWithText(name, useUnmergedTree = true)
+        val second = compose.onNodeWithText(next, useUnmergedTree = true)
+        val layouts = mutableListOf<androidx.compose.ui.text.TextLayoutResult>()
+        first.performSemanticsAction(SemanticsActions.GetTextLayoutResult) { it(layouts) }
+        assertTrue(layouts.single().lineCount > 1)
+        assertFalse(layouts.single().hasVisualOverflow)
+        val a = first.fetchSemanticsNode().boundsInRoot
+        val b = second.fetchSemanticsNode().boundsInRoot
+        assertTrue(a.left == b.left && a.bottom < b.top)
+        screenshot("date-episodes")
+        compose.onNodeWithText("原顺序").performClick()
+        compose.onNodeWithText(next).performClick()
+        assertEquals(1, selected)
+        compose.onNodeWithText(name).performClick()
+        assertEquals(0, selected)
+    }
+
+    @Test fun nightQueueShowsFullSelectedDateTitle() {
+        val name = "2026-12-19 第十二期·冬日特辑（下）——拍摄花絮"
+        compose.setContent {
+            TestSize(320, 640, 2f) {
+                MedeoTheme(darkTheme = true) {
+                    EpisodePicker(listOf(Episode(name, "first"), Episode("2026-12-20", "second")),
+                        0, {}, Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background), playerQueue = true)
+                }
+            }
+        }
+        val layouts = mutableListOf<androidx.compose.ui.text.TextLayoutResult>()
+        compose.onNodeWithText(name, useUnmergedTree = true)
+            .performSemanticsAction(SemanticsActions.GetTextLayoutResult) { it(layouts) }
+        assertFalse(layouts.single().hasVisualOverflow)
+        compose.onNodeWithText("当前集").assertIsDisplayed()
+        screenshot("night-date-queue")
     }
 
     @Test fun locateCurrentEpisodeScrollsWithoutStartingPlayback() {

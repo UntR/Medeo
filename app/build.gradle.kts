@@ -56,8 +56,8 @@ android {
         applicationId = "com.untr.medeo"
         minSdk = 24
         targetSdk = 36
-        versionCode = 11
-        versionName = "v0.2.1"
+        versionCode = 16
+        versionName = "v0.2.6"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }

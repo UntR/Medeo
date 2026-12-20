@@ -1,3 +1,4 @@
 <resources>
     <string name="app_name">Medeo</string>
+    <string name="free_app_notice">Medeo 完全免费。如果你花钱购买了这款应用，你就被骗了。</string>
 </resources>

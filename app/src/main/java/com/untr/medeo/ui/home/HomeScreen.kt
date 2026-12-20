@@ -1,6 +1,5 @@
 package com.untr.medeo.ui.home
 
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -13,6 +12,7 @@ import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -21,24 +21,21 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalConfiguration
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -46,21 +43,27 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import coil3.compose.AsyncImage
 import com.untr.medeo.R
+import com.untr.medeo.data.local.WatchProgress
 import com.untr.medeo.data.model.HotContentType
 import com.untr.medeo.data.model.HotFilter
 import com.untr.medeo.data.model.HotListItem
 import com.untr.medeo.data.model.VodItem
-import com.untr.medeo.data.local.WatchProgress
-import com.untr.medeo.data.repo.isFinished
 import com.untr.medeo.ui.adaptive.AdaptiveWidthBox
 import com.untr.medeo.ui.adaptive.MedeoWindowClass
 import com.untr.medeo.ui.adaptive.rememberMedeoWindowClass
-import com.untr.medeo.ui.components.InstantTabItem
-import com.untr.medeo.ui.components.InstantTabRow
 import com.untr.medeo.ui.components.LoadingState
+import com.untr.medeo.ui.components.MedeoLogo
+import com.untr.medeo.ui.components.MedeoSegments
+import com.untr.medeo.ui.components.MedeoTextButton as TextButton
 import com.untr.medeo.ui.components.MessageState
+import com.untr.medeo.ui.components.PosterCard
+import com.untr.medeo.ui.components.WatchCard
 import com.untr.medeo.ui.components.rememberMedeoImageRequest
 import java.util.Locale
+import top.yukonga.miuix.kmp.basic.Icon
+import top.yukonga.miuix.kmp.basic.IconButton
+import top.yukonga.miuix.kmp.basic.InfiniteProgressIndicator
+import top.yukonga.miuix.kmp.basic.Surface
 
 @Composable
 fun HomeScreen(
@@ -137,7 +140,7 @@ private fun PhoneHomeContent(
     LazyColumn(
         modifier = modifier.fillMaxSize().background(MaterialTheme.colorScheme.background),
         contentPadding = PaddingValues(bottom = 12.dp),
-        verticalArrangement = Arrangement.spacedBy(8.dp)
+        verticalArrangement = Arrangement.spacedBy(5.dp)
     ) {
         item { HomeHeader(onOpenSearch = { onOpenSearch(null) }) }
         item { recentContent() }
@@ -161,49 +164,13 @@ private fun PhoneHomeContent(
                     horizontalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
                     row.forEach { item ->
-                        HotPosterCard(item, state.resolvingItemId == item.id,
-                            { onOpenItem(item) }, Modifier.weight(1f))
+                        PosterCard(item.title, item.posterUrl, Modifier.weight(1f),
+                            rating = item.displayRating.takeIf { (item.rating ?: 0.0) > 0 },
+                            loading = state.resolvingItemId == item.id) { onOpenItem(item) }
                     }
                     repeat(columns - row.size) { Spacer(Modifier.weight(1f)) }
                 }
             }
-        }
-    }
-}
-
-@Composable
-private fun HotPosterCard(
-    item: HotListItem,
-    loading: Boolean,
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier
-) {
-    Surface(
-        modifier = modifier.clip(RoundedCornerShape(18.dp)).clickable(enabled = !loading, onClick = onClick),
-        shape = RoundedCornerShape(18.dp),
-        color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.45f)
-    ) {
-        Column {
-            Box(Modifier.fillMaxWidth().aspectRatio(2f / 3f).clip(RoundedCornerShape(18.dp))
-                .background(MaterialTheme.colorScheme.surfaceVariant)) {
-                Text(item.title.take(1), Modifier.align(Alignment.Center),
-                    style = MaterialTheme.typography.headlineLarge,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.35f))
-                AsyncImage(rememberMedeoImageRequest(item.posterUrl), item.title,
-                    modifier = Modifier.matchParentSize(), contentScale = ContentScale.Crop)
-                Surface(
-                    color = MaterialTheme.colorScheme.primaryContainer,
-                    shape = RoundedCornerShape(8.dp),
-                    modifier = Modifier.align(Alignment.TopEnd).padding(6.dp)
-                ) {
-                    Text(item.displayRating, Modifier.padding(horizontal = 6.dp, vertical = 3.dp),
-                        style = MaterialTheme.typography.labelSmall)
-                }
-                if (loading) CircularProgressIndicator(Modifier.align(Alignment.Center).size(28.dp))
-            }
-            Text(item.title, Modifier.padding(horizontal = 8.dp, vertical = 8.dp),
-                style = MaterialTheme.typography.bodyMedium, maxLines = 2, minLines = 2,
-                overflow = TextOverflow.Ellipsis)
         }
     }
 }
@@ -307,22 +274,8 @@ internal fun RecentWatchingCard(
     onOpenHistory: () -> Unit
 ) {
     if (progress == null) return
-    Surface(
-        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp),
-        shape = RoundedCornerShape(18.dp),
-        color = MaterialTheme.colorScheme.primaryContainer
-    ) {
-        Column(Modifier.padding(horizontal = 14.dp, vertical = 6.dp)) {
-            Text(progress.name, style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            Text(progress.episodeName, style = MaterialTheme.typography.bodySmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                TextButton(onClick = onContinue, enabled = !loading) {
-                    Text(if (loading) "正在恢复…" else if (progress.isFinished()) "查看选集" else "继续观看")
-                }
-                TextButton(onClick = onOpenHistory) { Text("全部记录") }
-            }
-        }
-    }
+    WatchCard(progress, onOpenHistory, onContinue, Modifier.padding(horizontal = 18.dp, vertical = 4.dp),
+        compact = true, loading = loading)
 }
 
 @Composable
@@ -332,17 +285,17 @@ private fun HomeHeader(
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(horizontal = 22.dp, vertical = 18.dp),
+            .padding(horizontal = 18.dp, vertical = 10.dp),
         horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.CenterVertically
     ) {
-        MedeoLogo()
+        MedeoWordmark()
         IconButton(onClick = onOpenSearch) {
             Icon(
                 painter = painterResource(R.drawable.ic_search),
                 contentDescription = "搜索",
                 tint = MaterialTheme.colorScheme.onSurface,
-                modifier = Modifier.size(30.dp)
+                modifier = Modifier.size(26.dp)
             )
         }
     }
@@ -381,24 +334,12 @@ private fun LookupMessage(
 }
 
 @Composable
-private fun MedeoLogo() {
+private fun MedeoWordmark() {
     Row(
         horizontalArrangement = Arrangement.spacedBy(12.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Surface(
-            shape = CircleShape,
-            color = MaterialTheme.colorScheme.surface,
-            shadowElevation = 1.dp
-        ) {
-            Image(
-                painter = painterResource(R.drawable.ic_medeo_logo_mark),
-                contentDescription = "Medeo",
-                modifier = Modifier
-                    .padding(6.dp)
-                    .size(34.dp)
-            )
-        }
+        MedeoLogo(Modifier.size(36.dp))
         Text(
             text = "Medeo",
             style = MaterialTheme.typography.headlineSmall
@@ -417,8 +358,7 @@ private fun HotListSidePanel(
         modifier = modifier.fillMaxWidth(),
         color = MaterialTheme.colorScheme.surface,
         shape = RoundedCornerShape(24.dp),
-        shadowElevation = 1.dp,
-        tonalElevation = 1.dp
+        shadowElevation = 0.dp,
     ) {
         Column(
             modifier = Modifier.padding(16.dp),
@@ -488,7 +428,7 @@ private fun HotCompactRow(
             )
         }
         if (resolving) {
-            CircularProgressIndicator(modifier = Modifier.size(18.dp), strokeWidth = 2.dp)
+            InfiniteProgressIndicator(size = 18.dp, strokeWidth = 2.dp)
         } else {
             Text(
                 text = item.displayRating,
@@ -506,17 +446,8 @@ private fun HotContentTabs(
     selectedContentType: HotContentType,
     onSelected: (HotContentType) -> Unit
 ) {
-    val contentTypes = HotContentType.entries
-    InstantTabRow(
-        items = contentTypes.map { contentType ->
-            InstantTabItem(id = contentType.name, label = contentType.title)
-        },
-        selectedIndex = contentTypes.indexOf(selectedContentType),
-        onSelected = { index ->
-            contentTypes.getOrNull(index)?.let(onSelected)
-        },
-        contentPadding = PaddingValues(horizontal = 16.dp)
-    )
+    val types = HotContentType.entries
+    MedeoSegments(types.map { it.title }, types.indexOf(selectedContentType)) { onSelected(types[it]) }
 }
 
 @Composable
@@ -525,19 +456,21 @@ private fun HotCategoryTabs(
     selectedCategory: String,
     onSelected: (String) -> Unit
 ) {
-    val selectedIndex = filters.indexOfFirst { it.category == selectedCategory }
-        .takeIf { it >= 0 }
-        ?: 0
-    InstantTabRow(
-        items = filters.map { filter ->
-            InstantTabItem(id = filter.category, label = filter.title)
-        },
-        selectedIndex = selectedIndex,
-        onSelected = { index ->
-            filters.getOrNull(index)?.let { filter -> onSelected(filter.category) }
-        },
-        contentPadding = PaddingValues(horizontal = 16.dp)
-    )
+    LazyRow(contentPadding = PaddingValues(horizontal = 18.dp),
+        horizontalArrangement = Arrangement.spacedBy(22.dp)) {
+        items(filters, key = { it.category }) { filter ->
+            val active = filter.category == selectedCategory
+            Column(Modifier.selectable(active, role = Role.Tab) { onSelected(filter.category) }
+                .heightIn(min = 45.dp), horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.Center) {
+                Text(filter.title, style = MaterialTheme.typography.titleMedium,
+                    fontWeight = if (active) FontWeight.Bold else FontWeight.Normal,
+                    color = if (active) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant)
+                Box(Modifier.padding(top = 4.dp).width(20.dp).height(3.dp).clip(CircleShape)
+                    .background(if (active) MaterialTheme.colorScheme.primary else androidx.compose.ui.graphics.Color.Transparent))
+            }
+        }
+    }
 }
 
 @Composable
@@ -547,8 +480,8 @@ private fun HotTypeRow(
     onSelected: (String) -> Unit
 ) {
     LazyRow(
-        contentPadding = PaddingValues(horizontal = 18.dp, vertical = 10.dp),
-        horizontalArrangement = Arrangement.spacedBy(10.dp)
+        contentPadding = PaddingValues(horizontal = 18.dp, vertical = 2.dp),
+        horizontalArrangement = Arrangement.spacedBy(8.dp)
     ) {
         items(filters, key = { it.type }) { filter ->
             HotTypeChip(
@@ -570,16 +503,16 @@ private fun HotTypeChip(
     Box(
         modifier = Modifier
             .clip(RoundedCornerShape(999.dp))
-            .background(if (selected) colorScheme.primary else colorScheme.surface)
+            .background(if (selected) colorScheme.primaryContainer else colorScheme.surfaceVariant)
             .clickable(onClick = onClick)
-            .heightIn(min = 40.dp)
-            .padding(horizontal = 16.dp, vertical = 9.dp),
+            .heightIn(min = 34.dp)
+            .padding(horizontal = 12.dp, vertical = 6.dp),
         contentAlignment = Alignment.Center
     ) {
         Text(
             text = text,
             style = MaterialTheme.typography.labelLarge,
-            color = if (selected) colorScheme.onPrimary else colorScheme.onSurfaceVariant,
+            color = if (selected) colorScheme.primary else colorScheme.onSurfaceVariant,
             textAlign = TextAlign.Center,
             maxLines = 1
         )
@@ -621,8 +554,7 @@ private fun HotListRow(
             .clickable(enabled = !resolving, onClick = onClick),
         color = MaterialTheme.colorScheme.surface,
         shape = RoundedCornerShape(20.dp),
-        shadowElevation = 1.dp,
-        tonalElevation = 1.dp
+        shadowElevation = 0.dp,
     ) {
         Row(
             modifier = Modifier.padding(10.dp),
@@ -684,7 +616,7 @@ private fun HotListRow(
                 modifier = Modifier.width(56.dp)
             ) {
                 if (resolving) {
-                    CircularProgressIndicator(modifier = Modifier.size(20.dp), strokeWidth = 2.dp)
+                    InfiniteProgressIndicator(size = 20.dp, strokeWidth = 2.dp)
                 } else {
                     Text(
                         text = item.displayRating,

@@ -16,18 +16,8 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.text.KeyboardActions
-import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material3.Button
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.OutlinedTextFieldDefaults
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -36,7 +26,6 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import coil3.compose.AsyncImage
@@ -46,9 +35,16 @@ import com.untr.medeo.data.model.VodItem
 import com.untr.medeo.ui.adaptive.AdaptiveWidthBox
 import com.untr.medeo.ui.adaptive.MedeoWindowClass
 import com.untr.medeo.ui.adaptive.rememberMedeoWindowClass
+import com.untr.medeo.ui.components.MedeoButton as Button
+import com.untr.medeo.ui.components.MedeoSearchField
+import com.untr.medeo.ui.components.MedeoTextButton as TextButton
 import com.untr.medeo.ui.components.MessageState
 import com.untr.medeo.ui.components.VodListRow
 import com.untr.medeo.ui.components.rememberMedeoImageRequest
+import top.yukonga.miuix.kmp.basic.Icon
+import top.yukonga.miuix.kmp.basic.IconButton
+import top.yukonga.miuix.kmp.basic.LinearProgressIndicator
+import top.yukonga.miuix.kmp.basic.Surface
 
 @Composable
 fun SearchScreen(
@@ -126,8 +122,8 @@ private fun PhoneSearchContent(
             modifier = Modifier.fillMaxSize()
         ) {
             Column(modifier = Modifier.fillMaxSize()) {
-                SearchTopBar(onBack = onBack)
                 SearchField(
+                    onBack = onBack,
                     state = state,
                     onQueryChange = onQueryChange,
                     onSubmitSearch = onSubmitSearch
@@ -185,8 +181,8 @@ private fun TabletSearchContent(
                         .weight(1.12f)
                         .fillMaxHeight()
                 ) {
-                    SearchTopBar(onBack = onBack)
                     SearchField(
+                        onBack = onBack,
                         state = state,
                         onQueryChange = onQueryChange,
                         onSubmitSearch = onSubmitSearch
@@ -219,62 +215,22 @@ private fun TabletSearchContent(
 }
 
 @Composable
-private fun SearchTopBar(onBack: () -> Unit) {
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(horizontal = 12.dp, vertical = 10.dp),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        IconButton(onClick = onBack) {
-            Icon(
-                painter = painterResource(R.drawable.ic_arrow_back),
-                contentDescription = "返回"
-            )
-        }
-        Text(
-            text = "搜索",
-            style = MaterialTheme.typography.headlineSmall,
-            modifier = Modifier.padding(start = 4.dp)
-        )
-    }
-}
-
-@Composable
 private fun SearchField(
+    onBack: () -> Unit,
     state: SearchUiState,
     onQueryChange: (String) -> Unit,
     onSubmitSearch: () -> Unit
 ) {
-    OutlinedTextField(
-        value = state.query,
-        onValueChange = onQueryChange,
-        singleLine = true,
-        label = { Text("搜索片名") },
-        trailingIcon = {
-            IconButton(
-                onClick = onSubmitSearch,
-                enabled = state.query.isNotBlank() && !state.loading
-            ) {
-                Icon(
-                    painter = painterResource(R.drawable.ic_search),
-                    contentDescription = "搜索"
-                )
-            }
-        },
-        keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
-        keyboardActions = KeyboardActions(onSearch = { onSubmitSearch() }),
-        shape = RoundedCornerShape(18.dp),
-        colors = OutlinedTextFieldDefaults.colors(
-            focusedContainerColor = MaterialTheme.colorScheme.surface,
-            unfocusedContainerColor = MaterialTheme.colorScheme.surface,
-            focusedBorderColor = MaterialTheme.colorScheme.primary,
-            unfocusedBorderColor = MaterialTheme.colorScheme.outlineVariant
-        ),
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(horizontal = 16.dp, vertical = 8.dp)
-    )
+    Row(Modifier.fillMaxWidth().padding(horizontal = 6.dp, vertical = 8.dp),
+        verticalAlignment = Alignment.CenterVertically) {
+        IconButton(onClick = onBack) {
+            Icon(painterResource(R.drawable.ic_arrow_back), contentDescription = "返回")
+        }
+        MedeoSearchField(state.query, onQueryChange, "搜索片名", Modifier.weight(1f), onSubmitSearch)
+        TextButton(onClick = onSubmitSearch, enabled = state.query.isNotBlank() && !state.loading) {
+            Text("搜索")
+        }
+    }
 }
 
 @Composable
@@ -283,6 +239,8 @@ private fun SearchProgress(state: SearchUiState) {
         LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
     }
     if (state.totalSources > 0) {
+        Text("搜索结果", Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
+            style = MaterialTheme.typography.titleLarge)
         Text(
             text = state.sourceStatusLabel(),
             style = MaterialTheme.typography.bodySmall,
@@ -340,8 +298,7 @@ private fun SearchPreviewPanel(
         modifier = modifier.fillMaxWidth(),
         color = MaterialTheme.colorScheme.surface,
         shape = RoundedCornerShape(24.dp),
-        tonalElevation = 1.dp,
-        shadowElevation = 1.dp
+        shadowElevation = 0.dp
     ) {
         Column(
             modifier = Modifier.padding(18.dp),
@@ -435,7 +392,6 @@ private fun SearchHistoryList(
                     .clickable { onHistoryClick(query) },
                 color = MaterialTheme.colorScheme.surface,
                 shape = RoundedCornerShape(16.dp),
-                tonalElevation = 1.dp
             ) {
                 Text(
                     text = query,
@@ -546,6 +502,7 @@ private fun SourceOptionChip(
     ) {
         Text(
             text = item.sourceName,
+            color = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
             style = MaterialTheme.typography.labelMedium,
             maxLines = 1,
             modifier = Modifier.padding(horizontal = 12.dp, vertical = 7.dp)

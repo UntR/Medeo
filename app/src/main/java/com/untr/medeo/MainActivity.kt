@@ -12,8 +12,6 @@ import androidx.compose.animation.ExitTransition
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
-import androidx.compose.foundation.selection.selectable
-import androidx.compose.ui.semantics.Role
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -24,26 +22,22 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
-import androidx.compose.material3.Icon
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.NavigationRail
-import androidx.compose.material3.NavigationRailItem
-import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.platform.LocalView
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
@@ -59,25 +53,29 @@ import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import com.untr.medeo.data.local.AppThemeMode
 import com.untr.medeo.player.PlayerScreen
-import com.untr.medeo.player.RESUME_PLAYBACK_INDEX
 import com.untr.medeo.ui.adaptive.MedeoWindowClass
 import com.untr.medeo.ui.adaptive.rememberMedeoWindowClass
 import com.untr.medeo.ui.adaptive.requestInteractiveRefreshRate
+import com.untr.medeo.ui.components.MedeoButton as Button
+import com.untr.medeo.ui.components.MedeoDialog
 import com.untr.medeo.ui.components.MessageState
 import com.untr.medeo.ui.detail.DetailScreen
 import com.untr.medeo.ui.favorites.FavoritesScreen
 import com.untr.medeo.ui.home.HomeScreen
 import com.untr.medeo.ui.nav.Routes
 import com.untr.medeo.ui.search.SearchScreen
-import com.untr.medeo.ui.settings.SettingsScreen
-import com.untr.medeo.ui.settings.RulesScreen
 import com.untr.medeo.ui.settings.AboutScreen
 import com.untr.medeo.ui.settings.RuleRepositoryScreen
+import com.untr.medeo.ui.settings.RulesScreen
 import com.untr.medeo.ui.settings.SettingsCategory
 import com.untr.medeo.ui.settings.SettingsOptionsScreen
+import com.untr.medeo.ui.settings.SettingsScreen
 import com.untr.medeo.ui.startup.StartupViewModel
 import com.untr.medeo.ui.theme.MedeoTheme
 import dagger.hilt.android.AndroidEntryPoint
+import top.yukonga.miuix.kmp.basic.Icon
+import top.yukonga.miuix.kmp.basic.Scaffold
+import top.yukonga.miuix.kmp.basic.Surface
 
 private const val SETTINGS_REFRESH_HINT_MS = 750L
 private const val PAGE_SLIDE_MS = 170
@@ -343,36 +341,14 @@ private fun MedeoNavigationRail(
     currentRoute: String?,
     onDestinationClick: (TopLevelDestination) -> Unit
 ) {
-    NavigationRail(
-        containerColor = MaterialTheme.colorScheme.background,
-        modifier = Modifier.width(92.dp)
-    ) {
+    Surface(color = MaterialTheme.colorScheme.background, modifier = Modifier.width(92.dp)) {
         Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(top = 20.dp),
+            modifier = Modifier.fillMaxSize().padding(top = 20.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
             TopLevelDestination.entries.forEach { destination ->
-                val selected = currentRoute == destination.route
-                NavigationRailItem(
-                    selected = selected,
-                    onClick = { onDestinationClick(destination) },
-                    icon = {
-                        Icon(
-                            painter = painterResource(destination.iconRes),
-                            contentDescription = destination.label,
-                            modifier = Modifier.size(26.dp)
-                        )
-                    },
-                    label = {
-                        Text(
-                            text = destination.label,
-                            style = MaterialTheme.typography.labelMedium
-                        )
-                    }
-                )
+                DestinationTab(destination, currentRoute, onDestinationClick, Modifier.fillMaxWidth())
             }
         }
     }
@@ -380,7 +356,7 @@ private fun MedeoNavigationRail(
 
 @Composable
 private fun DisclaimerDialog(onAccept: () -> Unit) {
-    AlertDialog(
+    MedeoDialog(
         onDismissRequest = {},
         title = {
             Text(
@@ -389,7 +365,12 @@ private fun DisclaimerDialog(onAccept: () -> Unit) {
             )
         },
         text = {
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text(
+                    text = stringResource(R.string.free_app_notice),
+                    style = MaterialTheme.typography.titleSmall,
+                    color = MaterialTheme.colorScheme.onSurface
+                )
                 Text("本应用仅用于技术学习、个人研究和网络访问能力验证。")
                 Text("应用不内置、不存储、不上传影视内容；搜索与播放结果来自用户自行启用的数据源。")
                 Text("请确认你拥有合法授权后再访问相关内容，并遵守所在地法律法规和版权要求。")
@@ -409,65 +390,34 @@ private fun MedeoBottomBar(
     currentRoute: String?,
     onDestinationClick: (TopLevelDestination) -> Unit
 ) {
-    Surface(
-        color = MaterialTheme.colorScheme.background,
-        shadowElevation = 0.dp
-    ) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 24.dp, vertical = 10.dp),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically
-        ) {
+    Surface(color = MaterialTheme.colorScheme.background) {
+        Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp)) {
             TopLevelDestination.entries.forEach { destination ->
-                val selected = currentRoute == destination.route
-                Column(
-                    modifier = Modifier
-                        .weight(1f)
-                        .clip(RoundedCornerShape(28.dp))
-                        .selectable(selected = selected, role = Role.Tab) { onDestinationClick(destination) }
-                        .padding(vertical = 4.dp),
-                    horizontalAlignment = Alignment.CenterHorizontally
-                ) {
-                    Box(
-                        modifier = Modifier
-                            .width(if (selected) 76.dp else 58.dp)
-                            .heightIn(min = 48.dp)
-                            .clip(RoundedCornerShape(24.dp))
-                            .background(
-                                if (selected) {
-                                    MaterialTheme.colorScheme.primaryContainer
-                                } else {
-                                    androidx.compose.ui.graphics.Color.Transparent
-                                }
-                            ),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Icon(
-                            painter = painterResource(destination.iconRes),
-                            contentDescription = destination.label,
-                            tint = if (selected) {
-                                MaterialTheme.colorScheme.onPrimaryContainer
-                            } else {
-                                MaterialTheme.colorScheme.onSurfaceVariant
-                            },
-                            modifier = Modifier.size(30.dp)
-                        )
-                    }
-                    Text(
-                        text = destination.label,
-                        style = MaterialTheme.typography.labelLarge,
-                        color = if (selected) {
-                            MaterialTheme.colorScheme.onSurface
-                        } else {
-                            MaterialTheme.colorScheme.onSurfaceVariant
-                        },
-                        modifier = Modifier.padding(top = 4.dp)
-                    )
-                }
+                DestinationTab(destination, currentRoute, onDestinationClick, Modifier.weight(1f))
             }
         }
+    }
+}
+
+@Composable
+private fun DestinationTab(
+    destination: TopLevelDestination,
+    currentRoute: String?,
+    onDestinationClick: (TopLevelDestination) -> Unit,
+    modifier: Modifier
+) {
+    val selected = currentRoute == destination.route
+    val tint = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant
+    Column(
+        modifier = modifier
+            .selectable(selected = selected, role = Role.Tab) { onDestinationClick(destination) }
+            .heightIn(min = 64.dp).padding(vertical = 8.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.Center
+    ) {
+        Icon(painterResource(destination.iconRes), destination.label, Modifier.size(25.dp), tint = tint)
+        Text(destination.label, style = MaterialTheme.typography.labelMedium,
+            color = tint, modifier = Modifier.padding(top = 3.dp))
     }
 }
 

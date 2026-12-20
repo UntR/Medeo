@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="medeo_blue">#3482FF</color>
+    <color name="medeo_blue_night">#6EA8FF</color>
+    <string name="medeo_mark_path" translatable="false">M18,79V44C18,34 24,29 33,29C36,29 39,30 41,32C45,30 48,29 52,29C58,29 62,31 65,34C68,31 72,29 77,29C85,29 90,35 90,45V79H74V64L62,71V79H45V51C45,44 34,44 34,51V79Z M54,49V66Q54,68.5 56.2,67.2L71,58.7Q73,57.5 71,56.3L56.2,47.8Q54,46.5 54,49Z</string>
+</resources>

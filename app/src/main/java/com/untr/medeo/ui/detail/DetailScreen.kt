@@ -2,41 +2,36 @@ package com.untr.medeo.ui.detail
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.FlowRow
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.Button
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
-import androidx.compose.material3.TextButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Modifier
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
@@ -44,23 +39,27 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
-import com.untr.medeo.R
 import coil3.compose.AsyncImage
+import com.untr.medeo.R
+import com.untr.medeo.data.local.WatchProgress
 import com.untr.medeo.data.model.PlaySource
 import com.untr.medeo.data.model.VodDetail
-import com.untr.medeo.data.local.WatchProgress
-import com.untr.medeo.data.model.matchingEpisodeIndex
 import com.untr.medeo.data.model.episodeSummary
-import com.untr.medeo.ui.components.EpisodePicker
+import com.untr.medeo.data.model.matchingEpisodeIndex
 import com.untr.medeo.ui.adaptive.AdaptiveWidthBox
 import com.untr.medeo.ui.adaptive.MedeoWindowClass
 import com.untr.medeo.ui.adaptive.rememberMedeoWindowClass
-import com.untr.medeo.ui.components.EpisodeListRow
+import com.untr.medeo.ui.components.EpisodePicker
 import com.untr.medeo.ui.components.InstantTabItem
 import com.untr.medeo.ui.components.InstantTabRow
 import com.untr.medeo.ui.components.LoadingState
+import com.untr.medeo.ui.components.MedeoButton as Button
+import com.untr.medeo.ui.components.MedeoTextButton as TextButton
 import com.untr.medeo.ui.components.MessageState
 import com.untr.medeo.ui.components.rememberMedeoImageRequest
+import top.yukonga.miuix.kmp.basic.Icon
+import top.yukonga.miuix.kmp.basic.IconButton
+import top.yukonga.miuix.kmp.basic.Surface
 
 @Composable
 fun DetailScreen(
@@ -233,10 +232,8 @@ private fun PhoneDetailList(
             )
         }
 
-        item {
-            ContinueWatchingButton(detail, selectedLineIndex, progress, onPlay)
-        }
         item { DetailHeader(detail) }
+        item { ContinueWatchingButton(detail, selectedLineIndex, progress, onPlay) }
 
         detail.playbackIssue?.let { issue ->
             item {
@@ -268,12 +265,12 @@ private fun PhoneDetailList(
 
             playSource?.let { source ->
                 item {
-                    Text(detail.episodeSummary(selectedLineIndex), style = MaterialTheme.typography.labelLarge)
+                    EpisodeHeading(detail.episodeSummary(selectedLineIndex))
                     EpisodePicker(
                         episodes = source.episodes,
                         selectedIndex = progress?.let { matchingEpisodeIndex(source.episodes, it.episodeName) },
                         onSelectEpisode = { onPlay(detail.item.sourceId, detail.item.vodId, selectedLineIndex, it) },
-                        modifier = Modifier.fillMaxWidth().height(480.dp)
+                        modifier = Modifier.fillMaxWidth().heightIn(max = 480.dp)
                     )
                 }
             }
@@ -377,12 +374,12 @@ private fun TabletDetailContent(
 
                         playSource?.let { source ->
                             item {
-                                Text(detail.episodeSummary(selectedLineIndex), style = MaterialTheme.typography.labelLarge)
+                                EpisodeHeading(detail.episodeSummary(selectedLineIndex))
                                 EpisodePicker(
                                     episodes = source.episodes,
                                     selectedIndex = progress?.let { matchingEpisodeIndex(source.episodes, it.episodeName) },
                                     onSelectEpisode = { onPlay(detail.item.sourceId, detail.item.vodId, selectedLineIndex, it) },
-                                    modifier = Modifier.fillMaxWidth().height(480.dp)
+                                    modifier = Modifier.fillMaxWidth().heightIn(max = 480.dp)
                                 )
                             }
                         }
@@ -417,6 +414,7 @@ private fun DetailToolbar(
         }
         Text(
             text = "详情",
+            modifier = Modifier.weight(1f).padding(start = 6.dp),
             style = MaterialTheme.typography.titleLarge
         )
         Surface(
@@ -426,7 +424,7 @@ private fun DetailToolbar(
             } else {
                 MaterialTheme.colorScheme.surface
             },
-            shadowElevation = 1.dp
+            shadowElevation = 0.dp
         ) {
             IconButton(onClick = onToggleFavorite) {
                 Icon(
@@ -457,7 +455,6 @@ private fun ContinueWatchingButton(
         Button(
             onClick = { action.episodeIndex?.let { onPlay(detail.item.sourceId, detail.item.vodId, selectedLineIndex, it) } },
             enabled = action.episodeIndex != null,
-            shape = RoundedCornerShape(22.dp),
             modifier = Modifier.fillMaxWidth()
         ) { Text(action.label) }
         action.status?.let { Text(it, style = MaterialTheme.typography.bodySmall) }
@@ -471,8 +468,7 @@ private fun DetailHeader(detail: VodDetail) {
         modifier = Modifier.fillMaxWidth(),
         color = MaterialTheme.colorScheme.surface,
         shape = RoundedCornerShape(24.dp),
-        shadowElevation = 1.dp,
-        tonalElevation = 1.dp
+        shadowElevation = 0.dp,
     ) {
         Row(
             modifier = Modifier.padding(14.dp),
@@ -480,9 +476,9 @@ private fun DetailHeader(detail: VodDetail) {
         ) {
             Box(
                 modifier = Modifier
-                    .width(126.dp)
-                    .aspectRatio(3f / 4f)
-                    .clip(RoundedCornerShape(20.dp))
+                    .width(106.dp)
+                    .aspectRatio(2f / 3f)
+                    .clip(RoundedCornerShape(14.dp))
                     .background(MaterialTheme.colorScheme.surfaceVariant)
             ) {
                 AsyncImage(
@@ -542,8 +538,7 @@ internal fun SummaryCard(text: String) {
         modifier = Modifier.fillMaxWidth(),
         color = MaterialTheme.colorScheme.surface,
         shape = RoundedCornerShape(20.dp),
-        shadowElevation = 1.dp,
-        tonalElevation = 1.dp
+        shadowElevation = 0.dp,
     ) {
         Column(modifier = Modifier.padding(horizontal = 18.dp, vertical = 16.dp)) {
             Text(
@@ -594,6 +589,14 @@ private fun DetailLine(label: String, value: String?) {
 }
 
 @Composable
+private fun EpisodeHeading(summary: String) {
+    Row(Modifier.fillMaxWidth().padding(bottom = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+        Text("选集", Modifier.weight(1f), style = MaterialTheme.typography.titleLarge)
+        Text(summary, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
+    }
+}
+
+@Composable
 private fun SourceTabs(
     details: List<VodDetail>,
     selectedIndex: Int,
@@ -605,7 +608,7 @@ private fun SourceTabs(
         verticalArrangement = Arrangement.spacedBy(8.dp)
     ) {
         Text(
-            text = "数据源",
+            text = "播放来源",
             style = MaterialTheme.typography.titleLarge,
             modifier = Modifier.padding(horizontal = 4.dp)
         )

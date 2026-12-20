@@ -1,17 +1,6 @@
 package com.untr.medeo.ui.settings
 
 import androidx.compose.foundation.background
-import androidx.compose.runtime.remember
-import androidx.compose.ui.graphics.luminance
-import androidx.hilt.navigation.compose.hiltViewModel
-import com.untr.medeo.BuildConfig
-import com.untr.medeo.data.local.AppThemeMode
-import top.yukonga.miuix.kmp.basic.Card
-import top.yukonga.miuix.kmp.extra.SuperArrow
-import top.yukonga.miuix.kmp.extra.SuperSwitch
-import top.yukonga.miuix.kmp.theme.ColorSchemeMode
-import top.yukonga.miuix.kmp.theme.MiuixTheme
-import top.yukonga.miuix.kmp.theme.ThemeController
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
@@ -26,19 +15,27 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import androidx.hilt.navigation.compose.hiltViewModel
+import com.untr.medeo.BuildConfig
 import com.untr.medeo.R
+import com.untr.medeo.data.local.AppThemeMode
 import com.untr.medeo.ui.adaptive.AdaptiveWidthBox
 import com.untr.medeo.ui.adaptive.MedeoWindowClass
 import com.untr.medeo.ui.nav.Routes
+import top.yukonga.miuix.kmp.basic.Card
+import top.yukonga.miuix.kmp.basic.Icon
+import top.yukonga.miuix.kmp.basic.IconButton
+import top.yukonga.miuix.kmp.basic.Text
+import top.yukonga.miuix.kmp.extra.SuperArrow
+import top.yukonga.miuix.kmp.extra.SuperSwitch
+import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 internal enum class SettingsCategory(val route: String, val title: String) {
     Appearance("${Routes.SETTINGS}/appearance", "外观"),
@@ -88,6 +85,12 @@ internal fun SettingsScreen(
         }
         SettingsMenuEntry("关于软件与更新", BuildConfig.VERSION_NAME, onOpenAbout)
     }
+    Text(
+        text = stringResource(R.string.free_app_notice),
+        modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
+        style = MaterialTheme.typography.bodyMedium,
+        color = MaterialTheme.colorScheme.onSurfaceVariant
+    )
 }
 
 private val SettingsPagePadding = PaddingValues(start = 20.dp, end = 20.dp, bottom = 20.dp, top = 8.dp)
@@ -128,29 +131,25 @@ private fun SettingsPageLayout(
     actions: @Composable RowScope.() -> Unit,
     content: @Composable ColumnScope.() -> Unit
 ) {
-    val dark = MaterialTheme.colorScheme.background.luminance() < 0.5f
-    val controller = remember(dark) { ThemeController(if (dark) ColorSchemeMode.Dark else ColorSchemeMode.Light) }
-    MiuixTheme(controller) {
-        AdaptiveWidthBox(windowClass, Modifier.fillMaxSize().background(MiuixTheme.colorScheme.surface)) {
-            Column(Modifier.fillMaxSize()) {
-                Row(
-                    modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp).padding(end = 16.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    if (onBack != null) {
-                        IconButton(onClick = onBack) {
-                            Icon(painterResource(R.drawable.ic_arrow_back), contentDescription = "返回")
-                        }
+    AdaptiveWidthBox(windowClass, Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
+        Column(Modifier.fillMaxSize()) {
+            Row(
+                modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp).padding(end = 16.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                if (onBack != null) {
+                    IconButton(onClick = onBack) {
+                        Icon(painterResource(R.drawable.ic_arrow_back), contentDescription = "返回")
                     }
-                    Text(
-                        title,
-                        Modifier.weight(1f).padding(start = if (onBack == null) 20.dp else 4.dp),
-                        style = if (onBack == null) MaterialTheme.typography.headlineLarge else MaterialTheme.typography.headlineSmall
-                    )
-                    actions()
                 }
-                content()
+                Text(
+                    title,
+                    Modifier.weight(1f).padding(start = if (onBack == null) 20.dp else 4.dp),
+                    style = if (onBack == null) MaterialTheme.typography.headlineLarge else MaterialTheme.typography.headlineSmall
+                )
+                actions()
             }
+            content()
         }
     }
 }
@@ -165,6 +164,6 @@ internal fun SettingsMenuEntry(title: String, value: String? = null, onClick: ()
 
 @Composable
 private fun SettingsGroupTitle(title: String) {
-    Text(title, Modifier.padding(start = 16.dp, top = 8.dp), color = MaterialTheme.colorScheme.primary,
+    Text(title, Modifier.padding(start = 16.dp, top = 8.dp), color = MaterialTheme.colorScheme.onSurfaceVariant,
         style = MaterialTheme.typography.labelLarge)
 }

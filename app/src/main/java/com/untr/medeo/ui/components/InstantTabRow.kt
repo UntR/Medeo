@@ -1,10 +1,6 @@
 package com.untr.medeo.ui.components
 
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
-import androidx.compose.foundation.selection.selectable
-import androidx.compose.ui.semantics.Role
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -15,20 +11,22 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import top.yukonga.miuix.kmp.basic.Text
 
 @Immutable
 data class InstantTabItem(
@@ -49,7 +47,7 @@ fun InstantTabRow(
     LazyRow(
         modifier = modifier.fillMaxWidth(),
         contentPadding = contentPadding,
-        horizontalArrangement = Arrangement.spacedBy(10.dp)
+        horizontalArrangement = Arrangement.spacedBy(8.dp)
     ) {
         itemsIndexed(
             items = items,
@@ -63,23 +61,17 @@ fun InstantTabRow(
                 MaterialTheme.colorScheme.surfaceVariant
             }
             val contentColor = if (selected) {
-                MaterialTheme.colorScheme.onPrimaryContainer
+                MaterialTheme.colorScheme.primary
             } else {
-                MaterialTheme.colorScheme.onSurface
-            }
-            val border = if (selected) {
-                null
-            } else {
-                BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f))
+                MaterialTheme.colorScheme.onSurfaceVariant
             }
 
             Box(
                 modifier = Modifier
-                    .heightIn(min = 44.dp)
-                    .widthIn(min = 72.dp)
+                    .heightIn(min = 36.dp)
+                    .widthIn(min = 54.dp)
                     .clip(shape)
                     .background(backgroundColor)
-                    .then(if (border == null) Modifier else Modifier.border(border, shape))
                     .selectable(
                         selected = selected,
                         role = Role.Tab,
@@ -88,7 +80,7 @@ fun InstantTabRow(
                         onClick = { onSelected(index) }
                     )
                     .semantics { this.selected = selected }
-                    .padding(horizontal = 18.dp, vertical = 11.dp),
+                    .padding(horizontal = 13.dp, vertical = 7.dp),
                 contentAlignment = Alignment.Center
             ) {
                 Text(
