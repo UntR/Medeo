@@ -32,7 +32,8 @@
 - **Discover** trending movies and shows, filter by category, or search enabled sources together. Results from other sources remain available if one fails.
 - **Resume across streams.** If playback fails, Medeo tries to match the episode on another stream and resume at your last position. You can choose manually when the match is uncertain.
 - **Watch a series.** Set intro and outro skips per title. Cancel autoplay during the five-second countdown, or stop after a time interval or a set number of episodes.
-- **Control playback.** Choose 0.5× to 3× speed, hold to change speed temporarily, use picture-in-picture, adjust subtitles and audio sync, and bookmark scenes. Seek previews use cached video when available.
+- **Adjust playback speed.** Tap the speed button, then slide up or down on the right side of the video. In portrait, press and hold to speed up (2× by default). Slide down and release to lock that speed. Hold again, slide to the top of the video, and release to return to 1×.
+- **Control playback.** Choose speeds from 0.5× to 3×, use picture-in-picture, adjust subtitles and audio sync, and bookmark scenes. Seek previews use cached video when available.
 - **Monitor playback.** Check resolution, frame rate, network speed, and stalls. Compare streams using playback history on your device.
 
 ## Installation and updates
@@ -41,13 +42,13 @@
 2. Open the APK and follow the installation prompts. You can install updates over an official build with the same signing certificate.
 3. Read the notice on first launch. Under **设置 → 规则管理**, enable sources you are authorized to use. See the [source rules guide](https://github.com/UntR/Medeo/blob/main/docs/rules/README.md).
 
-Check for updates under **设置 → 关于软件与更新** or read the [v0.2.6 release notes](https://github.com/UntR/Medeo/releases/tag/v0.2.6).
+Check for updates under **设置 → 关于软件与更新** or read the [v0.2.6.1 release notes](https://github.com/UntR/Medeo/releases/tag/v0.2.6.1).
 
 ## Roadmap
 
 **Working hard to beat procrastination.**
 
-**Super-resolution and frame interpolation are not included in v0.2.6.** Target versions are tentative and depend on device testing.
+**Super-resolution and frame interpolation are not included in v0.2.6.1.** Target versions are tentative and depend on device testing.
 
 | Target | Feature | Evaluation plan |
 | --- | --- | --- |

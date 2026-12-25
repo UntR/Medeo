@@ -64,7 +64,7 @@ private fun Choices(labels: List<String>, selected: Int, onSelect: (Int) -> Unit
 @Composable
 internal fun PlayerTools(
     wide: Boolean, vm: PlayerViewModel, controls: PlaybackControls, player: Player,
-    showKey: String, episodeKey: String, heights: List<Int>, speed: Float,
+    showKey: String, episodeKey: String, heights: List<Int>, speed: Float, onSelectSpeed: (Float) -> Unit,
     monitor: MonitorMode, onMonitor: (MonitorMode) -> Unit,
     onRoute: (PlayerRoute) -> Unit, onSeek: (Long) -> Unit, onResize: (Int) -> Unit,
     onTracks: (() -> Unit)?, onPip: (() -> Unit)?
@@ -202,14 +202,7 @@ internal fun PlayerTools(
                                 SuperSwitch(pref.pinch, { vm.updatePreferences(pref.copy(pinch = it)) }, "双指缩放")
                             }
                             Tool.Speed -> Card {
-                                Steps("自定义倍速", (speed * 10).roundToInt(), 5..30, 1, "x") {
-                                    vm.selectSpeed(it / 10f)
-                                    player.setPlaybackSpeed(it / 10f)
-                                }
-                                Choices(speedOptions.map(::formatSpeed), speedOptions.indexOf(speed)) {
-                                    vm.selectSpeed(speedOptions[it])
-                                    player.setPlaybackSpeed(speedOptions[it])
-                                }
+                                SpeedSlider(speed, onSelectSpeed, Modifier.padding(16.dp), fineTune = true)
                             }
                             Tool.Sound -> {
                                 if (onTracks != null) Card { SuperArrow("选择音轨与字幕", onClick = { close(); onTracks() }) }

@@ -77,7 +77,6 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.semantics.ProgressBarRangeInfo
 import androidx.compose.ui.semantics.contentDescription
@@ -208,11 +207,12 @@ private fun PlayerContent(
     var controlsLocked by remember { mutableStateOf(false) }
     var drawerVisible by remember { mutableStateOf(false) }
     var immersiveRequested by rememberSaveable { mutableStateOf(false) }
-    var speedMenuExpanded by remember { mutableStateOf(false) }
+    var speedMenuExpanded by remember(selectionKey, episodeUrl, playbackError) { mutableStateOf(false) }
     var gestureMessage by remember { mutableStateOf<String?>(null) }
     var autoPlayNoticeVisible by remember(selectionKey, episodeUrl, autoPlayBlocked) { mutableStateOf(autoPlayBlocked) }
     var playbackEndHandled by remember(selectionKey, episodeUrl) { mutableStateOf(false) }
     var longPressBoosting by remember { mutableStateOf(false) }
+    var boostLocked by remember(selectionKey, episodeUrl) { mutableStateOf(false) }
     val resizeMode = prefs.resize
     var brightnessLevel by remember(activity) {
         mutableFloatStateOf(activity?.currentScreenBrightness() ?: 0.5f)
@@ -357,7 +357,15 @@ private fun PlayerContent(
         selectSubtitleTrack(subtitleMatch)
     }
 
+    fun selectSpeed(speed: Float) {
+        boostLocked = false
+        viewModel.selectSpeed(speed)
+        player.setPlaybackSpeed(speed)
+        controlsVisible = true
+    }
+
     fun retryPlayback() {
+        boostLocked = false
         logPlaybackDiagnostic("playback_retry")
         playbackError = null
         tools.tried.clear()
@@ -413,8 +421,9 @@ private fun PlayerContent(
         }
     }
 
-    BackHandler(enabled = controlsLocked || drawerVisible || trackDialogVisible || useFullscreen) {
+    BackHandler(enabled = speedMenuExpanded || controlsLocked || drawerVisible || trackDialogVisible || useFullscreen) {
         when {
+            speedMenuExpanded -> speedMenuExpanded = false
             controlsLocked -> {
                 controlsLocked = false
                 controlsVisible = true
@@ -732,7 +741,10 @@ private fun PlayerContent(
             resizeMode = resizeMode,
             gestureMessage = gestureMessage,
             isLandscape = useFullscreen,
-            onToggleControls = { controlsVisible = !controlsVisible },
+            boostLocked = boostLocked,
+            onToggleControls = {
+                if (speedMenuExpanded) speedMenuExpanded = false else controlsVisible = !controlsVisible
+            },
             onTogglePlay = ::togglePlayback,
             onSeekTo = ::seekTo,
             onBack = {
@@ -764,13 +776,8 @@ private fun PlayerContent(
                 controlsVisible = !nextLocked
             },
             onTools = { tools.tools = true },
-            onSpeedMenuExpandedChange = { speedMenuExpanded = it },
-            onSelectSpeed = {
-                viewModel.selectSpeed(it)
-                player.setPlaybackSpeed(it)
-                speedMenuExpanded = false
-                controlsVisible = true
-            },
+            onShowSpeed = { speedMenuExpanded = true },
+            onSelectSpeed = ::selectSpeed,
             onBrightnessDelta = { delta ->
                 brightnessLevel = (brightnessLevel + delta).coerceIn(0.05f, 1f)
                 activity?.setScreenBrightness(brightnessLevel)
@@ -781,14 +788,23 @@ private fun PlayerContent(
                 context.setMusicVolumeFraction(volumeLevel)
                 gestureMessage = "音量 ${(volumeLevel * 100).roundToInt()}%"
             },
-            onLongPressBoost = { active, originalSpeed ->
-                longPressBoosting = active
-                if (active) {
-                    player.setPlaybackSpeed(prefs.boost)
-                    gestureMessage = formatSpeed(prefs.boost)
-                } else {
-                    player.setPlaybackSpeed(originalSpeed)
-                    gestureMessage = null
+            onLongPressBoost = { action, speed ->
+                longPressBoosting = action == BoostAction.Hold || action == BoostAction.LockReady ||
+                    action == BoostAction.ResetReady
+                if (action == BoostAction.Lock) boostLocked = true
+                if (action == BoostAction.Reset) boostLocked = false
+                if (player.playbackParameters.speed != speed) player.setPlaybackSpeed(speed)
+                gestureMessage = when (action) {
+                    BoostAction.Hold -> when {
+                        isLandscape -> formatSpeed(speed)
+                        boostLocked -> "上滑至顶部恢复 1x"
+                        else -> "${formatSpeed(speed)} · 下滑锁定"
+                    }
+                    BoostAction.LockReady -> "松手锁定 ${formatSpeed(speed)}"
+                    BoostAction.ResetReady -> "松手恢复 1x"
+                    BoostAction.Lock -> "${formatSpeed(speed)} 已锁定"
+                    BoostAction.Reset -> "已恢复 1x"
+                    BoostAction.Restore -> null
                 }
             },
             onGestureMessage = { gestureMessage = it },
@@ -922,7 +938,7 @@ private fun PlayerContent(
             }
         }
         if (tools.tools) PlayerTools(
-            isLandscape, viewModel, tools, player, showKey, episodeKey, heights, playbackSpeed,
+            isLandscape, viewModel, tools, player, showKey, episodeKey, heights, playbackSpeed, ::selectSpeed,
             monitorMode, { monitorMode = it }, ::switchRoute, ::seekTo,
             { viewModel.updatePreferences(prefs.copy(resize = it)) },
             if (trackMenuAvailable) ({ trackDialogVisible = true }) else null, pip.enter
@@ -1029,11 +1045,12 @@ private fun PlayerSurface(
     onShowEpisodes: () -> Unit,
     onToggleLock: () -> Unit,
     onTools: () -> Unit,
-    onSpeedMenuExpandedChange: (Boolean) -> Unit,
+    onShowSpeed: () -> Unit,
     onSelectSpeed: (Float) -> Unit,
     onBrightnessDelta: (Float) -> Unit,
     onVolumeDelta: (Float) -> Unit,
-    onLongPressBoost: (Boolean, Float) -> Unit,
+    boostLocked: Boolean,
+    onLongPressBoost: (BoostAction, Float) -> Unit,
     onGestureMessage: (String) -> Unit,
     modifier: Modifier = Modifier
 ) {
@@ -1041,8 +1058,9 @@ private fun PlayerSurface(
     val seekPreview = remember(player, meter.generation) { mutableStateOf<Long?>(null) }
     val isSeeking by remember(seekPreview) { derivedStateOf { seekPreview.value != null } }
 
-    val showControls = (controlsVisible || !isPlaying || speedMenuExpanded || isSeeking) &&
-        !controlsLocked && playbackError == null
+    val portrait = LocalConfiguration.current.orientation == Configuration.ORIENTATION_PORTRAIT
+    val showControls = (controlsVisible || !isPlaying || isSeeking) &&
+        !controlsLocked && !speedMenuExpanded && playbackError == null
     val shouldKeepScreenOn =
         playbackError == null && player.playWhenReady && playbackState != Player.STATE_ENDED
     val safeDuration = duration.takeIf { it.isFiniteDuration() } ?: 0L
@@ -1061,7 +1079,7 @@ private fun PlayerSurface(
                 player = player,
                 itemKey = meter.generation,
                 preferences = preferences,
-                controlsLocked = controlsLocked,
+                controlsLocked = controlsLocked || speedMenuExpanded,
                 onToggleControls = onToggleControls,
                 onTogglePlay = onTogglePlay,
                 onSeekTo = onSeekTo,
@@ -1069,6 +1087,8 @@ private fun PlayerSurface(
                 onBrightnessDelta = onBrightnessDelta,
                 onVolumeDelta = onVolumeDelta,
                 onLongPressBoost = onLongPressBoost,
+                portrait = portrait,
+                boostLocked = boostLocked,
                 onZoom = { factor ->
                     zoom = (zoom * factor).coerceIn(1f, 3f)
                     onGestureMessage("画面 ${(zoom * 100).roundToInt()}%")
@@ -1207,19 +1227,30 @@ private fun PlayerSurface(
                 duration = safeDuration,
                 bufferedPercent = bufferedPercent,
                 playbackSpeed = playbackSpeed,
-                speedMenuExpanded = speedMenuExpanded,
                 onSeekTo = onSeekTo,
                 onPreviewSeek = { seekPreview.value = it },
                 onShowEpisodes = onShowEpisodes,
                 onRotate = onRotate,
-                onSpeedMenuExpandedChange = onSpeedMenuExpandedChange,
-                onSelectSpeed = onSelectSpeed,
+                onShowSpeed = onShowSpeed,
                 isLandscape = isLandscape,
                 modifier = Modifier
                     .align(Alignment.BottomStart)
                     .fillMaxWidth()
                     .then(if (isLandscape) Modifier.systemBarsPadding() else Modifier)
                     .padding(horizontal = if (isLandscape) 20.dp else 8.dp, vertical = if (isLandscape) 8.dp else 2.dp)
+            )
+        }
+
+        if (speedMenuExpanded) {
+            Box(Modifier.matchParentSize().clickable(
+                interactionSource = null, indication = null,
+                onClickLabel = "关闭倍速", onClick = onToggleControls
+            ))
+            SpeedSlider(
+                playbackSpeed, onSelectSpeed,
+                Modifier.align(Alignment.CenterEnd)
+                    .then(if (isLandscape) Modifier.systemBarsPadding() else Modifier)
+                    .padding(end = if (isLandscape) 20.dp else 10.dp, top = 8.dp, bottom = 8.dp)
             )
         }
 
@@ -1361,13 +1392,11 @@ private fun PlayerBottomControls(
     duration: Long,
     bufferedPercent: Int,
     playbackSpeed: Float,
-    speedMenuExpanded: Boolean,
     onSeekTo: (Long) -> Unit,
     onPreviewSeek: (Long?) -> Unit,
     onShowEpisodes: () -> Unit,
     onRotate: () -> Unit,
-    onSpeedMenuExpandedChange: (Boolean) -> Unit,
-    onSelectSpeed: (Float) -> Unit,
+    onShowSpeed: () -> Unit,
     isLandscape: Boolean,
     modifier: Modifier = Modifier
 ) {
@@ -1404,33 +1433,7 @@ private fun PlayerBottomControls(
                 sizeDp = buttonSize,
                 iconSizeDp = iconSize
             )
-            Box {
-                SpeedButton(
-                    text = formatSpeed(playbackSpeed),
-                    onClick = { onSpeedMenuExpandedChange(true) }
-                )
-                if (speedMenuExpanded) {
-                    MedeoDialog(
-                        onDismissRequest = { onSpeedMenuExpandedChange(false) },
-                        title = { Text("播放速度") },
-                        text = {
-                            FlowRow(
-                                modifier = Modifier.verticalScroll(rememberScrollState()),
-                                horizontalArrangement = Arrangement.spacedBy(6.dp),
-                                verticalArrangement = Arrangement.spacedBy(6.dp),
-                                maxItemsInEachRow = if (LocalDensity.current.fontScale > 1.3f) 2 else 4
-                            ) {
-                                speedOptions.forEach { speed ->
-                                    PlaybackChoice(formatSpeed(speed), playbackSpeed == speed, Modifier.weight(1f)) { onSelectSpeed(speed) }
-                                }
-                            }
-                        },
-                        confirmButton = {
-                            TextButton(onClick = { onSpeedMenuExpandedChange(false) }) { Text("关闭") }
-                        }
-                    )
-                }
-            }
+            SpeedButton(text = formatSpeed(playbackSpeed), onClick = onShowSpeed)
             PlayerIconButton(
                 icon = if (isLandscape) PlayerIcon.FullscreenExit else PlayerIcon.Fullscreen,
                 contentDescription = if (isLandscape) "退出全屏" else "全屏",
@@ -2057,8 +2060,6 @@ internal val resizeOptions = listOf(
     ResizeOption(AspectRatioFrameLayout.RESIZE_MODE_FILL, "填充"),
     ResizeOption(AspectRatioFrameLayout.RESIZE_MODE_ZOOM, "裁剪")
 )
-
-internal val speedOptions = listOf(0.75f, 1f, 1.25f, 1.5f, 2f, 2.5f, 3f)
 
 private fun Long.isFiniteDuration(): Boolean = this > 0L && this != C.TIME_UNSET
 

@@ -7,6 +7,9 @@ import org.junit.Test
 
 class AppUpdateRepositoryTest {
     @Test fun comparesVersionSegmentsNumerically() {
+        assertTrue(isNewerStableRelease("v0.2.6", "v0.2.6.1"))
+        assertFalse(isNewerStableRelease("v0.2.6.1", "v0.2.6"))
+        assertTrue(isNewerStableRelease("v0.2.6.1", "v0.2.7"))
         assertTrue(isNewerStableRelease("v0.1.9", "v0.1.10"))
         assertTrue(isNewerStableRelease("v0.9.9", "1.0.0"))
         assertFalse(isNewerStableRelease("v1.2.0", "v1.1.99"))

@@ -18,6 +18,8 @@ import kotlinx.coroutines.launch
 internal fun seekPreviewPosition(origin: Long, deltaX: Float, width: Int, duration: Long): Long =
     (origin + (deltaX / width.coerceAtLeast(1) * 120_000L).toLong()).coerceIn(0, duration.coerceAtLeast(0))
 
+internal enum class BoostAction { Hold, LockReady, ResetReady, Lock, Reset, Restore }
+
 internal fun Modifier.playerGestures(
     player: Player,
     controlsLocked: Boolean,
@@ -27,12 +29,14 @@ internal fun Modifier.playerGestures(
     onPreviewSeek: (Long?) -> Unit,
     onBrightnessDelta: (Float) -> Unit,
     onVolumeDelta: (Float) -> Unit,
-    onLongPressBoost: (Boolean, Float) -> Unit,
+    onLongPressBoost: (BoostAction, Float) -> Unit,
+    portrait: Boolean,
+    boostLocked: Boolean,
     onZoom: (Float) -> Unit = {},
     onSkip: (Int) -> Unit = {},
     itemKey: Int = 0,
     preferences: PlayerPreferences = PlayerPreferences()
-): Modifier = pointerInput(controlsLocked, player, itemKey, preferences) {
+): Modifier = pointerInput(controlsLocked, player, itemKey, preferences, portrait, boostLocked) {
     coroutineScope {
         var pendingTap: Job? = null
         var lastTapTime = -1L
@@ -44,11 +48,13 @@ internal fun Modifier.playerGestures(
                 val down = awaitFirstDown()
                 val start = down.position
                 val originalSpeed = player.playbackParameters.speed
+                val holdSpeed = if (portrait && boostLocked) originalSpeed else preferences.boost
                 val origin = player.currentPosition.coerceAtLeast(0)
                 val duration = player.duration.coerceAtLeast(0)
                 var total = Offset.Zero
                 var mode: GestureMode? = null
                 var boosting = false
+                var boostAction = BoostAction.Hold
                 var cancelled = false
                 var preview: Long? = null
                 val hold = if (!controlsLocked) launch {
@@ -57,7 +63,7 @@ internal fun Modifier.playerGestures(
                         pendingTap?.cancel()
                         lastTapTime = -1
                         boosting = true
-                        onLongPressBoost(true, originalSpeed)
+                        onLongPressBoost(BoostAction.Hold, holdSpeed)
                     }
                 } else null
                 try {
@@ -72,7 +78,7 @@ internal fun Modifier.playerGestures(
                             onPreviewSeek(null)
                             if (boosting) {
                                 boosting = false
-                                onLongPressBoost(false, originalSpeed)
+                                onLongPressBoost(BoostAction.Restore, originalSpeed)
                             }
                             if (!controlsLocked && preferences.pinch) onZoom(event.calculateZoom())
                             event.changes.forEach { it.consume() }
@@ -82,9 +88,26 @@ internal fun Modifier.playerGestures(
                             cancelled = true
                             break
                         }
+                        if (boosting && portrait) {
+                            val drag = change.position - start
+                            val vertical = abs(drag.y) > maxOf(abs(drag.x), 16.dp.toPx())
+                            val next = when {
+                                !vertical -> BoostAction.Hold
+                                boostLocked && drag.y < 0 && change.position.y <= 32.dp.toPx() ->
+                                    BoostAction.ResetReady
+                                !boostLocked && drag.y > 0 &&
+                                    (drag.y >= 48.dp.toPx() || change.position.y >= size.height - 16.dp.toPx()) ->
+                                    BoostAction.LockReady
+                                else -> BoostAction.Hold
+                            }
+                            if (boostAction != next) {
+                                boostAction = next
+                                onLongPressBoost(next, holdSpeed)
+                            }
+                        }
                         if (!change.pressed) {
                             cancelled = change.position.x !in 0f..size.width.toFloat() ||
-                                change.position.y !in 0f..size.height.toFloat()
+                                (boostAction == BoostAction.Hold && change.position.y !in 0f..size.height.toFloat())
                             break
                         }
                         val delta = change.position - change.previousPosition
@@ -118,6 +141,12 @@ internal fun Modifier.playerGestures(
                             }
                             null -> if (boosting) change.consume()
                         }
+                    }
+                    if (!cancelled && boosting && boostAction != BoostAction.Hold) {
+                        if (boostAction == BoostAction.LockReady) onLongPressBoost(BoostAction.Lock, holdSpeed)
+                        else onLongPressBoost(BoostAction.Reset, 1f)
+                        boosting = false
+                        return@awaitEachGesture
                     }
                     if (!cancelled && mode == GestureMode.Seek) preview?.let(onSeekTo)
                     if (!cancelled && mode == null && !boosting && total.getDistance() <= slop) {
@@ -153,7 +182,7 @@ internal fun Modifier.playerGestures(
                 } finally {
                     hold?.cancel()
                     onPreviewSeek(null)
-                    if (boosting) onLongPressBoost(false, originalSpeed)
+                    if (boosting) onLongPressBoost(BoostAction.Restore, originalSpeed)
                 }
             }
         } finally {

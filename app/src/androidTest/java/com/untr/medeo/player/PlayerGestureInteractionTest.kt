@@ -31,6 +31,7 @@ import org.junit.runner.RunWith
 class PlayerGestureInteractionTest {
     @get:Rule val compose = createComposeRule()
     private var speed = 1.5f
+    private var boostLocked by mutableStateOf(false)
     private val seeks = mutableListOf<Long>()
     private var preview: Long? = null
     private var zoom = 1f
@@ -49,15 +50,21 @@ class PlayerGestureInteractionTest {
         }
     } as Player
 
-    private fun showSurface(locked: Boolean = false, preferences: PlayerPreferences = PlayerPreferences()) {
+    private fun showSurface(
+        locked: Boolean = false,
+        portrait: Boolean = true,
+        preferences: PlayerPreferences = PlayerPreferences()
+    ) {
         compose.setContent {
             var feedback by remember { mutableStateOf("") }
             Box(Modifier.size(300.dp, 200.dp).testTag("surface").playerGestures(
                 player, locked, { taps++ }, { doubleTaps++ }, { seeks += it }, { preview = it },
-                {}, {}, { active, previous ->
-                    speed = if (active) 2f else previous
-                    feedback = speed.toString()
-                }, onZoom = { zoom *= it }, preferences = preferences
+                {}, {}, { action, value ->
+                    speed = value
+                    if (action == BoostAction.Lock) boostLocked = true
+                    if (action == BoostAction.Reset) boostLocked = false
+                    feedback = action.name
+                }, portrait, boostLocked, onZoom = { zoom *= it }, preferences = preferences
             )) { Text(feedback) }
         }
     }
@@ -71,6 +78,56 @@ class PlayerGestureInteractionTest {
         compose.onNodeWithTag("surface").performTouchInput { up() }
         compose.mainClock.advanceTimeBy(100)
         compose.runOnIdle { assertEquals(1.5f, speed, 0.001f) }
+    }
+
+    private fun holdAndDrag(toY: Float, cancelGesture: Boolean = false) {
+        compose.mainClock.autoAdvance = false
+        val surface = compose.onNodeWithTag("surface")
+        surface.performTouchInput { down(center) }
+        compose.mainClock.advanceTimeBy(700)
+        surface.performTouchInput {
+            moveTo(Offset(center.x, height * toY))
+            if (cancelGesture) cancel() else up()
+        }
+        compose.mainClock.advanceTimeBy(100)
+    }
+
+    @Test fun portraitDownLocksUntilAnotherHoldReachesTop() {
+        showSurface()
+        holdAndDrag(.85f)
+        compose.runOnIdle {
+            assertEquals(true, boostLocked)
+            assertEquals(2f, speed, .001f)
+        }
+        holdAndDrag(.3f)
+        compose.runOnIdle { assertEquals(2f, speed, .001f) }
+        holdAndDrag(.05f)
+        compose.runOnIdle {
+            assertEquals(false, boostLocked)
+            assertEquals(1f, speed, .001f)
+            assertEquals(0, taps + doubleTaps + seeks.size)
+        }
+    }
+
+    @Test fun shortOrCancelledDragDoesNotLockAndCustomBoostIsRespected() {
+        showSurface(preferences = PlayerPreferences(boost = 2.5f))
+        holdAndDrag(.55f)
+        compose.runOnIdle { assertEquals(1.5f, speed, .001f) }
+        holdAndDrag(.85f, cancelGesture = true)
+        compose.runOnIdle { assertEquals(1.5f, speed, .001f) }
+        holdAndDrag(.85f)
+        compose.runOnIdle { assertEquals(2.5f, speed, .001f) }
+        holdAndDrag(.05f, cancelGesture = true)
+        compose.runOnIdle { assertEquals(2.5f, speed, .001f) }
+    }
+
+    @Test fun landscapeDownDoesNotLock() {
+        showSurface(portrait = false)
+        holdAndDrag(.85f)
+        compose.runOnIdle {
+            assertEquals(false, boostLocked)
+            assertEquals(1.5f, speed, .001f)
+        }
     }
 
     @Test fun horizontalDragPreviewsAndSeeksOnceOnRelease() {
