@@ -96,7 +96,7 @@ internal fun PlayerTools(
             shape = if (wide) RoundedCornerShape(topStart = 26.dp, bottomStart = 26.dp)
                 else RoundedCornerShape(topStart = 26.dp, topEnd = 26.dp)
         ) {
-            Column(Modifier.fillMaxSize().padding(horizontal = 14.dp)) {
+            Column(Modifier.fillMaxSize().safeDrawingPadding().padding(horizontal = 14.dp)) {
                 Row(Modifier.fillMaxWidth().padding(vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
                     if (page != Tool.Home) MedeoTextButton({ page = Tool.Home }) { Text("返回", color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.labelLarge) }
                     Text(page.label, Modifier.weight(1f).padding(start = 8.dp), style = MaterialTheme.typography.titleLarge)

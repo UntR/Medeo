@@ -42,13 +42,13 @@
 2. Open the APK and follow the installation prompts. You can install updates over an official build with the same signing certificate.
 3. Read the notice on first launch. Under **设置 → 规则管理**, enable sources you are authorized to use. See the [source rules guide](https://github.com/UntR/Medeo/blob/main/docs/rules/README.md).
 
-Check for updates under **设置 → 关于软件与更新** or read the [v0.2.6.1 release notes](https://github.com/UntR/Medeo/releases/tag/v0.2.6.1).
+Check for updates under **设置 → 关于软件与更新** or read the [v0.2.6.2 release notes](https://github.com/UntR/Medeo/releases/tag/v0.2.6.2).
 
 ## Roadmap
 
 **Working hard to beat procrastination.**
 
-**Super-resolution and frame interpolation are not included in v0.2.6.1.** Target versions are tentative and depend on device testing.
+**Super-resolution and frame interpolation are not included in v0.2.6.2.** Target versions are tentative and depend on device testing.
 
 | Target | Feature | Evaluation plan |
 | --- | --- | --- |

@@ -49,6 +49,7 @@ import androidx.navigation.NavGraphBuilder
 import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
+import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import com.untr.medeo.data.local.AppThemeMode
@@ -200,6 +201,7 @@ private fun MedeoAppRoot(
     }
     val startupState = startupViewModel.uiState
     val windowClass = rememberMedeoWindowClass()
+    val inPlayer = navController.currentBackStackEntryAsState().value?.destination?.route == Routes.PLAYER_PATTERN
 
     Scaffold(
         modifier = modifier.fillMaxSize(),
@@ -220,8 +222,8 @@ private fun MedeoAppRoot(
                 if (slideBetweenPages()) slideOutOfContainer(SlideDirection.End, tween(PAGE_SLIDE_MS, easing = LinearEasing))
                 else ExitTransition.None
             },
-            modifier = Modifier
-                .padding(innerPadding)
+            // 视频延伸到屏幕边缘，由播放器单独为控件避让系统栏和开孔。
+            modifier = (if (inPlayer) Modifier else Modifier.padding(innerPadding))
                 .fillMaxSize()
                 .clipToBounds()
                 .background(MaterialTheme.colorScheme.background)

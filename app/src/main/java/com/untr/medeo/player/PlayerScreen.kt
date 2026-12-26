@@ -26,17 +26,22 @@ import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.systemBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.rememberScrollState
@@ -434,9 +439,9 @@ private fun PlayerContent(
         }
     }
 
-    LaunchedEffect(activity, useFullscreen, pip.active) {
+    LaunchedEffect(activity, useTheaterLayout, pip.active, isLandscape) {
         if (activity != null) {
-            if (useFullscreen && !pip.active) {
+            if (!useTheaterLayout && !pip.active) {
                 activity.enterImmersive()
             } else {
                 activity.exitImmersive()
@@ -826,6 +831,7 @@ private fun PlayerContent(
         modifier = modifier
             .fillMaxSize()
             .background(if (useFullscreen) Color.Black else MaterialTheme.colorScheme.background)
+            .then(if (useTheaterLayout && !pip.active) Modifier.safeDrawingPadding() else Modifier)
     ) {
         if (pip.active) {
             video()
@@ -913,7 +919,7 @@ private fun PlayerContent(
 
         tools.notice?.let { PlaybackNoticePill(it, Modifier.align(Alignment.TopCenter).padding(top = 58.dp)) }
         if (tools.prompt || tools.countdown != null && isPlaying) {
-            Surface(Modifier.align(Alignment.BottomEnd).padding(12.dp), shape = RoundedCornerShape(20.dp),
+            Surface(Modifier.align(Alignment.BottomEnd).safeDrawingPadding().padding(12.dp), shape = RoundedCornerShape(20.dp),
                 color = MaterialTheme.colorScheme.surface) {
                 Row(Modifier.padding(horizontal = 10.dp), verticalAlignment = Alignment.CenterVertically) {
                     Text(if (tools.prompt) "持续缓冲" else "${tools.countdown} 秒后播放下一集",
@@ -1128,6 +1134,8 @@ private fun PlayerSurface(
         )
 
         if (pip) return@Box
+        val safeSides = WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal)
+        val safeTop = WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal + WindowInsetsSides.Top)
         if (playbackState == Player.STATE_BUFFERING && playbackError == null) {
             Surface(
                 color = Color.Black.copy(alpha = 0.58f),
@@ -1148,7 +1156,7 @@ private fun PlayerSurface(
                 Modifier.align(Alignment.Center).padding(top = 76.dp)
             } else {
                 Modifier.align(Alignment.TopStart)
-                    .then(if (isLandscape) Modifier.systemBarsPadding() else Modifier)
+                    .windowInsetsPadding(safeTop)
                     .padding(start = 10.dp, top = if (showControls) 54.dp else 10.dp)
             }
             PlaybackMonitor(player, meter, monitorMode, placement)
@@ -1164,7 +1172,7 @@ private fun PlayerSurface(
                 containerColor = Color.Black.copy(alpha = 0.58f),
                 modifier = Modifier
                     .align(Alignment.CenterStart)
-                    .systemBarsPadding()
+                    .windowInsetsPadding(safeSides)
                     .padding(start = 12.dp)
             )
         }
@@ -1197,7 +1205,7 @@ private fun PlayerSurface(
                 modifier = Modifier
                     .align(Alignment.TopStart)
                     .fillMaxWidth()
-                    .then(if (isLandscape) Modifier.systemBarsPadding() else Modifier)
+                    .windowInsetsPadding(safeTop)
                     .padding(horizontal = if (isLandscape) 16.dp else 6.dp, vertical = 4.dp)
             )
 
@@ -1236,7 +1244,7 @@ private fun PlayerSurface(
                 modifier = Modifier
                     .align(Alignment.BottomStart)
                     .fillMaxWidth()
-                    .then(if (isLandscape) Modifier.systemBarsPadding() else Modifier)
+                    .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal + WindowInsetsSides.Bottom))
                     .padding(horizontal = if (isLandscape) 20.dp else 8.dp, vertical = if (isLandscape) 8.dp else 2.dp)
             )
         }
@@ -1249,7 +1257,7 @@ private fun PlayerSurface(
             SpeedSlider(
                 playbackSpeed, onSelectSpeed,
                 Modifier.align(Alignment.CenterEnd)
-                    .then(if (isLandscape) Modifier.systemBarsPadding() else Modifier)
+                    .safeDrawingPadding()
                     .padding(end = if (isLandscape) 20.dp else 10.dp, top = 8.dp, bottom = 8.dp)
             )
         }
@@ -1817,7 +1825,7 @@ private fun EpisodeDrawer(
                 onSelectDetail = onSelectDetail,
                 onSelectPlaySource = onSelectPlaySource,
                 onSelectEpisode = onSelectEpisode,
-                modifier = Modifier.fillMaxSize().systemBarsPadding(),
+                modifier = Modifier.fillMaxSize().safeDrawingPadding(),
                 onDismiss = onDismiss
             )
         }
