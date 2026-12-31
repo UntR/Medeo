@@ -78,15 +78,12 @@ internal class PlaybackStats : AnalyticsListener {
         private set
     var stalls = 0
         private set
-    var dropped = 0
-        private set
 
     fun reset() {
         started = SystemClock.elapsedRealtime()
         playing = false
         firstFrameMs = null
         stalls = 0
-        dropped = 0
     }
 
     override fun onVideoDecoderInitialized(eventTime: EventTime, decoderName: String,
@@ -100,10 +97,6 @@ internal class PlaybackStats : AnalyticsListener {
 
     override fun onRenderedFirstFrame(eventTime: EventTime, output: Any, renderTimeMs: Long) {
         if (firstFrameMs == null && renderTimeMs >= started) firstFrameMs = renderTimeMs - started
-    }
-
-    override fun onDroppedVideoFrames(eventTime: EventTime, droppedFrames: Int, elapsedMs: Long) {
-        dropped += droppedFrames
     }
 
     override fun onPositionDiscontinuity(eventTime: EventTime, oldPosition: Player.PositionInfo,
@@ -145,7 +138,7 @@ internal enum class MonitorMode { Off, Full, Compact }
 
 @UnstableApi
 @Composable
-internal fun PlaybackMonitor(player: ExoPlayer, meter: PlaybackMeter, mode: MonitorMode, modifier: Modifier, panel: Boolean = false) {
+internal fun PlaybackMonitor(player: ExoPlayer, meter: PlaybackMeter, enhancement: VideoEnhancer, mode: MonitorMode, modifier: Modifier, panel: Boolean = false) {
     var label by remember(player, mode, meter.generation) { mutableStateOf("--") }
     val decoder = if (mode == MonitorMode.Full) meter.stats.decoder else null
     var acceleration by remember(decoder) { mutableStateOf("--") }
@@ -167,6 +160,9 @@ internal fun PlaybackMonitor(player: ExoPlayer, meter: PlaybackMeter, mode: Moni
             val counters = player.videoDecoderCounters
             counters?.ensureUpdated()
             val rendered = counters?.renderedOutputBufferCount
+            // onDroppedVideoFrames is batched and may report the previous
+            // episode when its renderer stops after beginItem().
+            val dropped = counters?.droppedBufferCount
             val fps = if (elapsed > 0 && rendered != null && frames != null && previous === counters && rendered >= frames)
                 String.format(Locale.ROOT, "%.1f", (rendered - frames) * 1000.0 / elapsed) else "--"
             val buffer = String.format(Locale.ROOT, "%.1f", player.totalBufferedDuration / 1000.0)
@@ -192,13 +188,15 @@ internal fun PlaybackMonitor(player: ExoPlayer, meter: PlaybackMeter, mode: Moni
                         "video/hevc" -> "H.265"
                         else -> mime?.substringAfter('/')?.uppercase() ?: "--"
                     }
-                    val sourceFps = format?.frameRate?.takeIf { it > 0 }?.let { String.format(Locale.ROOT, "%.2f", it) } ?: "--"
+                    val sourceFps = (format?.frameRate?.takeIf { it > 0 } ?: enhancement.inputFps)
+                        ?.let { String.format(Locale.ROOT, "%.2f", it) } ?: "--"
                     val stats = meter.stats
                     "ExoPlayer ${MediaLibraryInfo.VERSION}  ·  $acceleration  ${decoder ?: "--"}\n" +
                         "$status  $rate  ·  缓冲 ${buffer}s  ·  缓存 ${cacheShare(cache, network)}\n" +
                         "$size  $codec  ·  ${player.playbackParameters.speed}×\n" +
-                        "片源 $sourceFps  ·  渲染 $fps fps  ·  丢帧 ${stats.dropped}\n" +
-                        "首帧 ${stats.firstFrameMs?.let { "${it}ms" } ?: "--"}  ·  卡顿 ${stats.stalls} 次"
+                        "片源 $sourceFps  ·  解码 $fps fps  ·  丢帧 ${dropped ?: "--"}\n" +
+                        "首帧 ${stats.firstFrameMs?.let { "${it}ms" } ?: "--"}  ·  卡顿 ${stats.stalls} 次" +
+                        if (enhancement.settings.enabled) "\n" + enhancement.metrics.ifEmpty { enhancement.status } else ""
                 }
             }
             previous = counters
@@ -210,7 +208,7 @@ internal fun PlaybackMonitor(player: ExoPlayer, meter: PlaybackMeter, mode: Moni
         }
     }
     Surface(
-        modifier = modifier.heightIn(max = if (panel) 136.dp else 164.dp),
+        modifier = modifier.heightIn(max = if (panel && !enhancement.settings.enabled) 136.dp else 164.dp),
         color = if (panel) MaterialTheme.colorScheme.surface else Color.Black.copy(alpha = 0.72f),
         shape = RoundedCornerShape(16.dp)
     ) {

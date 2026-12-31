@@ -30,7 +30,7 @@ import kotlin.math.roundToInt
 
 private enum class Tool(val label: String) {
     Home("播放工具"), Lines("播放线路"), Timer("定时关闭"), Skip("跳过片头片尾"),
-    Picture("画面与清晰度"), Gestures("手势设置"), Sound("音轨与字幕"), Marks("本集书签"),
+    Picture("画面与清晰度"), Enhancement("画质增强"), Gestures("手势设置"), Sound("音轨与字幕"), Marks("本集书签"),
     Speed("播放速度"), Monitor("播放监控")
 }
 
@@ -63,7 +63,7 @@ private fun Choices(labels: List<String>, selected: Int, onSelect: (Int) -> Unit
 @UnstableApi
 @Composable
 internal fun PlayerTools(
-    wide: Boolean, vm: PlayerViewModel, controls: PlaybackControls, player: Player,
+    wide: Boolean, vm: PlayerViewModel, controls: PlaybackControls, player: Player, enhancement: VideoEnhancer,
     showKey: String, episodeKey: String, heights: List<Int>, speed: Float, onSelectSpeed: (Float) -> Unit,
     monitor: MonitorMode, onMonitor: (MonitorMode) -> Unit,
     onRoute: (PlayerRoute) -> Unit, onSeek: (Long) -> Unit, onResize: (Int) -> Unit,
@@ -115,6 +115,7 @@ internal fun PlayerTools(
                                 Card {
                                     entry(Tool.Speed, formatSpeed(speed))
                                     entry(Tool.Picture, resizeOptions.firstOrNull { it.mode == pref.resize }?.label ?: "适应")
+                                    entry(Tool.Enhancement, enhancement.settings.label)
                                     entry(Tool.Lines, vm.uiState.detail(vm.detailIndex)?.item?.sourceName.orEmpty().take(10))
                                     entry(Tool.Sound, "${controls.audioDelayMs} ms")
                                     if (onPip != null) SuperArrow("进入画中画", onClick = { close(); onPip() })
@@ -189,6 +190,31 @@ internal fun PlayerTools(
                                     SuperSwitch(pref.autoPip, { vm.updatePreferences(pref.copy(autoPip = it)) },
                                         "自动画中画", summary = "播放时返回桌面自动进入")
                                 }
+                            }
+                            Tool.Enhancement -> {
+                                val options = enhancement.settings
+                                Hint("${enhancement.profile.chip.label} GPU  ·  ${enhancement.status}")
+                                Card {
+                                    SuperSwitch(options.upscale, { enhancement.configure(options.copy(upscale = it, compare = false)) },
+                                        "空间超分", summary = "放大低清画面，保留边缘和纹理")
+                                    SuperSwitch(options.interpolate, { enhancement.configure(options.copy(interpolate = it)) },
+                                        "运动补帧", summary = "实验性 · 24 / 25 / 30 帧视频补至两倍")
+                                    if (options.upscale) SuperSwitch(options.compare,
+                                        { enhancement.configure(options.copy(compare = it)) },
+                                        "同帧对比", summary = "放大时，左侧普通缩放，右侧超分")
+                                }
+                                if (options.enabled) {
+                                    Hint("处理档位")
+                                    Card {
+                                        Choices(EnhancementLevel.entries.map { it.label }, options.level.ordinal) {
+                                            enhancement.configure(options.copy(level = EnhancementLevel.entries[it]))
+                                        }
+                                        SuperArrow("恢复原画", onClick = { enhancement.configure(EnhancementSettings()) })
+                                    }
+                                    if (enhancement.metrics.isNotEmpty()) Hint(enhancement.metrics)
+                                    Hint("自动按芯片选档。效率档最高 1080p，质量档最高 1440p，运动估计更精细。")
+                                }
+                                Hint("仅本次播放有效。倍速或画中画时暂停增强，过热或持续掉帧会自动降档或关闭。")
                             }
                             Tool.Gestures -> Card {
                                 Steps("双击跳转", pref.doubleTapSeconds, 5..60, 5, "秒") {

@@ -238,12 +238,17 @@ private fun PlayerContent(
     val playbackStartedAt = remember(selectionKey, episodeUrl) { SystemClock.elapsedRealtime() }
 
     val session = remember(context, viewModel) {
-        PlaybackSession(context, viewModel.mediaDataSourceFactory, viewModel::currentNetworkSnapshot)
+        PlaybackSession(context, viewModel.mediaDataSourceFactory, network = viewModel::currentNetworkSnapshot)
     }
     DisposableEffect(session) { onDispose { session.release() } }
     androidx.compose.runtime.SideEffect { session.audioDelayMs = tools.audioDelayMs }
     val player = session.player
     val meter = session.meter
+    val enhancement = session.enhancement
+    LaunchedEffect(enhancement.notice) {
+        enhancement.notice?.let { tools.notice = it }
+        enhancement.notice = null
+    }
     val nextUrl = remember(playSource, diagnosticEpisodeIndex) {
         playSource?.episodes?.let { episodes ->
             adjacentEpisodeIndex(episodes, diagnosticEpisodeIndex, 1)?.let { episodes[it].url }
@@ -382,7 +387,7 @@ private fun PlayerContent(
         tools.countdown = null
         playbackEndHandled = false
         resumeApplied = true
-        player.seekTo(position)
+        session.seekTo(position)
         currentPosition = position
     }
 
@@ -602,6 +607,7 @@ private fun PlayerContent(
             }
 
             override fun onPlayerError(error: PlaybackException) {
+                if (enhancement.recover(error)) return
                 logPlaybackDiagnostic(
                     event = "playback_error",
                     extraFields = mapOf(
@@ -724,6 +730,7 @@ private fun PlayerContent(
     val video: @Composable () -> Unit = {
         PlayerSurface(
             frames = session.frames,
+            enhancement = enhancement,
             preferences = prefs,
             pip = pip.active,
             player = player,
@@ -822,7 +829,7 @@ private fun PlayerContent(
             }
         )
         if (!pip.active && !useFullscreen && monitorMode != MonitorMode.Off) {
-            PlaybackMonitor(player, meter, monitorMode, Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 4.dp),
+            PlaybackMonitor(player, meter, enhancement, monitorMode, Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 4.dp),
                 panel = true)
         }
     }
@@ -944,7 +951,7 @@ private fun PlayerContent(
             }
         }
         if (tools.tools) PlayerTools(
-            isLandscape, viewModel, tools, player, showKey, episodeKey, heights, playbackSpeed, ::selectSpeed,
+            isLandscape, viewModel, tools, player, enhancement, showKey, episodeKey, heights, playbackSpeed, ::selectSpeed,
             monitorMode, { monitorMode = it }, ::switchRoute, ::seekTo,
             { viewModel.updatePreferences(prefs.copy(resize = it)) },
             if (trackMenuAvailable) ({ trackDialogVisible = true }) else null, pip.enter
@@ -1016,6 +1023,7 @@ private fun PlayerContent(
 @androidx.annotation.OptIn(UnstableApi::class)
 @Composable
 private fun PlayerSurface(
+    enhancement: VideoEnhancer,
     frames: CachedFrames?,
     preferences: PlayerPreferences,
     pip: Boolean,
@@ -1061,6 +1069,12 @@ private fun PlayerSurface(
     modifier: Modifier = Modifier
 ) {
     var zoom by rememberSaveable(resizeMode) { mutableFloatStateOf(1f) }
+    // Do not rebuild a video output on every pinch gesture event.
+    var outputZoom by remember { mutableFloatStateOf(zoom) }
+    LaunchedEffect(zoom) {
+        if (zoom != 1f) delay(250)
+        outputZoom = zoom
+    }
     val seekPreview = remember(player, meter.generation) { mutableStateOf<Long?>(null) }
     val isSeeking by remember(seekPreview) { derivedStateOf { seekPreview.value != null } }
 
@@ -1111,8 +1125,13 @@ private fun PlayerSurface(
                     keepScreenOn = shouldKeepScreenOn
                 }
             },
+            onRelease = {
+                enhancement.detach(it)
+                it.player = null
+            },
             update = {
                 it.player = player
+                enhancement.bind(it, pip, outputZoom)
                 it.resizeMode = resizeMode
                 it.keepScreenOn = shouldKeepScreenOn
                 it.subtitleView?.apply {
@@ -1159,7 +1178,7 @@ private fun PlayerSurface(
                     .windowInsetsPadding(safeTop)
                     .padding(start = 10.dp, top = if (showControls) 54.dp else 10.dp)
             }
-            PlaybackMonitor(player, meter, monitorMode, placement)
+            PlaybackMonitor(player, meter, enhancement, monitorMode, placement)
         }
 
         SeekFeedback(frames, seekPreview, duration, gestureMessage, Modifier.align(Alignment.Center))

@@ -42,20 +42,19 @@
 2. Open the APK and follow the installation prompts. You can install updates over an official build with the same signing certificate.
 3. Read the notice on first launch. Under **设置 → 规则管理**, enable sources you are authorized to use. See the [source rules guide](https://github.com/UntR/Medeo/blob/main/docs/rules/README.md).
 
-Check for updates under **设置 → 关于软件与更新** or read the [v0.2.6.2 release notes](https://github.com/UntR/Medeo/releases/tag/v0.2.6.2).
+Check for stable updates under **设置 → 关于软件与更新** or read the [v0.2.6.2 release notes](https://github.com/UntR/Medeo/releases/tag/v0.2.6.2).
+
+### Video enhancement preview
+
+Download [v0.2.7-beta.1](https://github.com/UntR/Medeo/releases/tag/v0.2.7-beta.1) manually. During playback, open **更多播放选项 → 画质增强** to try spatial upscaling (空间超分), frame interpolation (运动补帧), or both. Both are off by default and apply only to the current session. With upscaling enabled, use **同帧对比** for a split-screen comparison of the same frame.
+
+Choose Auto, Efficiency, or Quality. Experimental interpolation supports 24, 25, and 30 fps sources. Fast motion, occlusion, and stage lighting can still cause ghosting. Tap **恢复原画** to turn both features off. See the [usage and testing notes in Chinese](docs/player-enhancement-plan.md).
 
 ## Roadmap
 
 **Working hard to beat procrastination.**
 
-**Super-resolution and frame interpolation are not included in v0.2.6.2.** Target versions are tentative and depend on device testing.
-
-| Target | Feature | Evaluation plan |
-| --- | --- | --- |
-| v0.2.7 | Super-resolution and image quality | Start with lightweight sharpening, then evaluate upscaling, animation line enhancement, and debanding. Compare identical frames for subtitle edges, noise, and shadow detail. |
-| v0.2.8 | Experimental frame interpolation | Test 24→48, 25→50, and 30→60 fps. Keep it off by default and disable it at other playback speeds. Check fast movement and cuts for ghosting, distortion, and sync issues. |
-
-We plan to measure battery drain, temperature, and dropped frames during extended playback, with an option to keep the original image and automatic fallback when performance drops.
+The stable v0.2.6.2 release keeps the original playback path. We plan to compare image quality, battery drain, temperature, and dropped frames during extended playback on Snapdragon and Dimensity devices before deciding which enhancements to include in a stable release.
 
 ## Feedback
 

@@ -28,6 +28,7 @@ internal fun canPreloadNext(remainingMs: Long, bufferedMs: Long, speed: Float, w
 internal class PlaybackSession(
     context: Context,
     sources: DataSource.Factory,
+    profile: GpuProfile = deviceGpuProfile(),
     network: () -> NetworkSnapshot
 ) {
     val meter = PlaybackMeter(DefaultBandwidthMeter.getSingletonInstance(context), network)
@@ -35,6 +36,7 @@ internal class PlaybackSession(
     @Volatile var audioDelayMs = 0
     private val preloader: DefaultPreloadManager
     val player: ExoPlayer
+    val enhancement: VideoEnhancer
     private var pending: MediaItem? = null
     private var active: MediaItem? = null
 
@@ -50,9 +52,11 @@ internal class PlaybackSession(
                     // Audio remains the playback clock. Advance picture and captions for a positive audio delay.
                     for ((i, renderer) in renderers.withIndex()) {
                         if (renderer.trackType == C.TRACK_TYPE_VIDEO || renderer.trackType == C.TRACK_TYPE_TEXT) {
+                            val videoTrack = renderer.trackType == C.TRACK_TYPE_VIDEO
                             renderers[i] = object : ForwardingRenderer(renderer) {
                                 override fun render(positionUs: Long, elapsedRealtimeUs: Long) {
-                                    super.render(positionUs + audioDelayMs * 1000L, elapsedRealtimeUs)
+                                    val lead = if (videoTrack) enhancement.leadUs else 0L
+                                    super.render(positionUs + audioDelayMs * 1000L + lead, elapsedRealtimeUs)
                                 }
                             }
                         }
@@ -70,6 +74,7 @@ internal class PlaybackSession(
                 .setContentType(C.AUDIO_CONTENT_TYPE_MOVIE).build(), true)
             .setHandleAudioBecomingNoisy(true)
             .setVideoChangeFrameRateStrategy(C.VIDEO_CHANGE_FRAME_RATE_STRATEGY_ONLY_IF_SEAMLESS))
+        enhancement = VideoEnhancer(context, player, profile)
         player.addAnalyticsListener(meter.stats)
         frames?.let(player::addAnalyticsListener)
     }
@@ -78,6 +83,7 @@ internal class PlaybackSession(
         val item = MediaItem.fromUri(url)
         val previous = active
         val prepared = pending?.takeIf { it == item }?.let(preloader::getMediaSource)
+        enhancement.beginItem()
         meter.beginItem()
         frames?.reset(url)
         if (prepared != null) {
@@ -106,7 +112,13 @@ internal class PlaybackSession(
         }
     }
 
+    fun seekTo(positionMs: Long) {
+        enhancement.beforeSeek(meter.stats.decoder)
+        player.seekTo(positionMs)
+    }
+
     fun release() {
+        enhancement.release()
         preloader.release()
         player.release()
     }
