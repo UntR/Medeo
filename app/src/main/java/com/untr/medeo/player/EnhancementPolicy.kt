@@ -86,13 +86,14 @@ internal fun enhancementPlan(
         (limit * 16f / 9f) / maxOf(viewWidth, viewHeight))
     val outWidth = (viewWidth * scale).roundToInt()
     val outHeight = (viewHeight * scale).roundToInt()
-    val upscale = settings.upscale && outWidth > input.width && outHeight > input.height
+    // The detail pass also works at 1:1, including a 1080p source at the fast output limit.
+    val upscale = settings.upscale && outWidth >= input.width && outHeight >= input.height
     val interpolate = settings.interpolate && canDouble(input.fps) && refreshHz + 0.5f >= input.fps * 2
     val reason = when {
         settings.interpolate && input.fps <= 0 -> "正在识别帧率"
         settings.interpolate && !canDouble(input.fps) -> "仅补 24 / 25 / 30 帧"
         settings.interpolate && !interpolate -> "屏幕刷新率不足"
-        settings.upscale && !upscale -> "当前尺寸无需放大"
+        settings.upscale && !upscale -> "缩小画面时暂停超分"
         else -> ""
     }
     if (!upscale && !interpolate) return original(reason)

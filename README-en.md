@@ -46,9 +46,9 @@ Check for stable updates under **设置 → 关于软件与更新** or read the 
 
 ### Video enhancement preview
 
-Download [v0.2.7-beta.1](https://github.com/UntR/Medeo/releases/tag/v0.2.7-beta.1) manually. During playback, open **更多播放选项 → 画质增强** to try spatial upscaling (空间超分), frame interpolation (运动补帧), or both. Both are off by default and apply only to the current session. With upscaling enabled, use **同帧对比** for a split-screen comparison of the same frame.
+Download [v0.2.7-beta.2](https://github.com/UntR/Medeo/releases/tag/v0.2.7-beta.2) manually. You can install it over beta.1. During playback, open **更多播放选项 → 画质增强** to try spatial upscaling (空间超分), frame interpolation (运动补帧), or both. Both are off by default and apply only to the current session.
 
-Choose Auto, Efficiency, or Quality. Experimental interpolation supports 24, 25, and 30 fps sources. Fast motion, occlusion, and stage lighting can still cause ghosting. Tap **恢复原画** to turn both features off. See the [usage and testing notes in Chinese](docs/player-enhancement-plan.md).
+Spatial upscaling now also enhances detail at native resolution. Pause and use **同帧对比** to compare both sides of the same frame. Experimental interpolation supports 24, 25, and 30 fps sources and reduces dark flashes on repeating patterns. Fast motion and occlusion can still cause faint trails. Choose Auto, Efficiency, or Quality, or tap **恢复原画** to turn both features off. See the [usage and testing notes in Chinese](docs/player-enhancement-plan.md).
 
 ## Roadmap
 

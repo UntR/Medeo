@@ -33,7 +33,7 @@ class VideoShadersTest {
         }
     }
 
-    @Test fun realShadersReconstructDetailMotionAndCutsOnBothProfiles() {
+    private fun withGl(block: () -> Unit) {
         val display = GlUtil.getDefaultEglDisplay()
         val attrs = GlUtil.EGL_CONFIG_ATTRIBUTES_RGBA_8888
         val context = GlUtil.createEglContext(EGL14.EGL_NO_CONTEXT, display, 3, attrs)
@@ -43,15 +43,123 @@ class VideoShadersTest {
         val window = EGL14.eglCreatePbufferSurface(display, configs[0], dimensions, 0)
         try {
             GlUtil.focusEglSurface(display, context, window, 320, 180)
-            verifyPaddedCapture()
-            for (chip in listOf("SM8450", "SM8850", "MT6983", "MT6991")) {
-                verify(chip)
-                verifyCrossingAndFade(chip)
-            }
+            block()
         } finally {
             GlUtil.destroyEglContext(display, context)
             GlUtil.destroyEglSurface(display, window)
             GlUtil.terminate(display)
+        }
+    }
+
+    @Test fun realShadersReconstructDetailMotionAndCutsOnBothProfiles() = withGl {
+        verifyPaddedCapture()
+        for (chip in listOf("SM8450", "SM8850", "MT6983", "MT6991")) {
+            verify(chip)
+            verifyCrossingAndFade(chip)
+        }
+    }
+
+    // Two identical moving objects must not create a third one in the gap.
+    // The gap is grey in both input frames and throughout the true motion.
+    @Test fun repeatedEdgesDoNotFlashWithBothEffectsEnabled() = withGl {
+        val texture = GlUtil.createExternalTexture()
+        val source = SurfaceTexture(texture).apply { setDefaultBufferSize(256, 40) }
+        val surface = Surface(source)
+        val paint = Paint()
+        val matrix = FloatArray(16)
+        val pixels = ByteBuffer.allocateDirect(320 * 50 * 4)
+        try {
+            for (chip in listOf("SM8450", "SM8850", "MT6983", "MT6991")) {
+                val plan = enhancementPlan(EnhancementSettings(true, true), gpuProfile(chip),
+                    VideoInput(256, 40, 25f), 320, 50, 60f, 1f, false, false).plan!!
+                val shaders = VideoShaders(InstrumentationRegistry.getInstrumentation().targetContext.assets, plan)
+                for (center in listOf(125, 128)) for (background in listOf(164, 91)) for (shift in listOf(-12, -6, 6)) {
+                    paint.color = if (background == 164) Color.BLACK else Color.WHITE
+                    for (offset in listOf(0, shift)) {
+                        val canvas = surface.lockCanvas(null)
+                        canvas.drawColor(Color.rgb(background, background, background))
+                        for (x in listOf(center - 14 + offset, center + 14 - shift + offset)) {
+                            canvas.drawRect(x - 2f, 0f, x + 3f, 40f, paint)
+                        }
+                        surface.unlockCanvasAndPost(canvas)
+                        source.updateTexImage()
+                        source.getTransformMatrix(matrix)
+                        shaders.capture(texture, matrix, false)
+                    }
+                    shaders.render(true, false)
+                    GLES30.glReadPixels(0, 0, 320, 50, GLES30.GL_RGBA, GLES30.GL_UNSIGNED_BYTE, pixels)
+                    GlUtil.checkGlError()
+                    val error = (0 until 50).maxOf { y ->
+                        (-4..4).maxOf { x ->
+                            val sample = pixels.get((y * 320 + center * 5 / 4 + x) * 4).toInt() and 255
+                            abs(sample - background)
+                        }
+                    }
+                    assertTrue("$chip center=$center shift=$shift background=$background changed gap by $error", error < 48)
+                }
+            }
+        } finally {
+            surface.release()
+            source.release()
+        }
+    }
+
+    @Test fun restoredEdgesKeepTheirColorAndStayMonotone() = withGl {
+        verifyEdge(listOf(80, 80, 88, 108, 148, 168, 176, 176), 1)
+        // At 3x the output samples both texel centers and the two phases between them.
+        verifyEdge(listOf(54, 54, 54, 66, 173, 186, 186, 186), 3)
+        // A nearly flat pair between steeper sections must not become a dark stripe.
+        verifyEdge(listOf(55, 55, 55, 71, 72, 171, 171, 171), 3)
+        verifyEdge(listOf(49, 49, 49, 86, 88, 107, 107, 107), 3)
+    }
+
+    private fun verifyEdge(levels: List<Int>, scale: Int) {
+        val texture = GlUtil.createExternalTexture()
+        val source = SurfaceTexture(texture).apply { setDefaultBufferSize(96, 48) }
+        val surface = Surface(source)
+        try {
+            val canvas = surface.lockCanvas(null)
+            val paint = Paint()
+            // Two faint one-pixel strokes of opposite polarity and a sharp one.
+            val strokes = listOf(100, 130, 100, 130, 100, 130, 100, 200, 100)
+            for (x in 0 until 96) {
+                val v = strokes.getOrNull(x % 48 - 8) ?: levels[(x % 48 - 20).coerceIn(levels.indices)]
+                paint.color = Color.rgb(v + 18, v, v - 24)
+                canvas.drawRect(x.toFloat(), 0f, x + 1f, 48f, paint)
+            }
+            surface.unlockCanvasAndPost(canvas)
+            source.updateTexImage()
+            val matrix = FloatArray(16)
+            source.getTransformMatrix(matrix)
+            for (quality in listOf(false, true)) {
+                val plan = EnhancementPlan(VideoInput(96, 48, 25f), 96 * scale, 48 * scale, true, false, quality, 8)
+                val shaders = VideoShaders(InstrumentationRegistry.getInstrumentation().targetContext.assets, plan)
+                shaders.capture(texture, matrix, false)
+                shaders.render(false, true)
+                val pixels = ByteBuffer.allocateDirect(plan.width * 4)
+                GLES30.glReadPixels(0, plan.height / 2, plan.width, 1, GLES30.GL_RGBA, GLES30.GL_UNSIGNED_BYTE, pixels)
+                GlUtil.checkGlError()
+                fun sample(x: Int, c: Int) = pixels.get(x * 4 + c).toInt() and 255
+                val edge = 68 * scale until (68 + levels.size) * scale
+                val out = edge.map { sample(it, 1) }
+                if (scale == 1) {
+                    val gain = if (quality) 5 else 3
+                    assertTrue("quality=$quality soft edge $out",
+                        out[3] <= levels[3] - gain && out[4] >= levels[4] + gain)
+                    val extra = if (quality) 4 else 0
+                    assertEquals(listOf(130 + extra, 100 - extra, 200),
+                        listOf(1, 4, 7).map { sample(48 + 8 + it, 1) })
+                }
+                assertTrue("quality=$quality overshoot $out", out.all { it in levels.first()..levels.last() })
+                assertTrue("quality=$quality ringing $out", out.zipWithNext().all { (a, b) -> a <= b + 1 })
+                for ((c, offset) in listOf(18, 0, -24).withIndex()) {
+                    assertEquals(levels, levels.indices.map { sample((20 + it) * scale + scale / 2, c) - offset })
+                    assertEquals(out, edge.map { sample(it, c) - offset })
+                }
+            }
+        } finally {
+            surface.release()
+            source.release()
         }
     }
 

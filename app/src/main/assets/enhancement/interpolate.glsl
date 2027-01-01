@@ -1,9 +1,10 @@
 vec3 interpolate(sampler2D previous, sampler2D current, sampler2D field, vec2 uv,
-                 vec2 texel, float fadeAmount) {
+                 vec2 texel, float fadeAmount, vec2 scenePan, float camera) {
     const vec3 weights = vec3(0.25, 0.5, 0.25);
     vec3 a = texture(previous, uv).rgb;
     vec3 b = texture(current, uv).rgb;
-    vec3 base = (a + b) * 0.5;
+    vec3 center = (a + b) * 0.5;
+    vec3 base = center;
     float original = dot(abs(a - b), weights);
     ivec2 grid = textureSize(field, 0);
     vec2 position = uv * vec2(grid) - 0.5;
@@ -21,6 +22,9 @@ vec3 interpolate(sampler2D previous, sampler2D current, sampler2D field, vec2 uv
     // Keep the hypotheses separate at a foreground/background boundary.
     // A bilinear average of the offsets would point into a third surface.
     vec3 aligned = vec3(0.0);
+    vec2 velocity = vec2(0.0);
+    float secondMoment = 0.0;
+    float blockError = 0.0, blockWeight = 0.0;
     float pan = 0.0, dominant = 0.0;
     float total = 0.0, longWeight = 0.0, votes = 0.0, peak = 0.0;
     for (int y = 0; y < width; ++y) for (int x = 0; x < width; ++x) {
@@ -45,6 +49,14 @@ vec3 interpolate(sampler2D previous, sampler2D current, sampler2D field, vec2 uv
         weight *= 1.0 - smoothstep(0.23, 0.80, block.b / (block.a + 0.005));
         if (weight <= 0.0) continue;
 
+        // Count each real block once, before boosting a good color match.
+        // Repeated stripes can match perfectly while moving in opposite directions.
+        if (all(equal(ivec2(cell), address))) {
+            blockError += weight * block.b;
+            blockWeight += weight;
+            velocity += travel * weight;
+            secondMoment += dot(travel, travel) * weight;
+        }
         vec3 left = textureLod(previous, uv - travel * texel, 0.0).rgb;
         vec3 right = textureLod(current, uv + travel * texel, 0.0).rgb;
         float residual = dot(abs(left - right), weights);
@@ -77,7 +89,9 @@ vec3 interpolate(sampler2D previous, sampler2D current, sampler2D field, vec2 uv
     // Protect high-contrast, near-neutral lettering despite compression
     // noise. The smaller grid neighborhood needs stronger evidence to move it.
     vec3 prediction = aligned / norm;
-    float edge = max(dot(fwidth(a), weights), dot(fwidth(b), weights));
+    float edgeA = dot(fwidth(a), weights);
+    float edgeB = dot(fwidth(b), weights);
+    float edge = max(edgeA, edgeB);
     float extreme = abs(dot(a + b, weights) - 1.0);
     float chroma = max(max(base.r, base.b), base.g) - min(min(base.r, base.b), base.g);
     float quiet = 1.0 - smoothstep(0.03, 0.19, original * motionScale);
@@ -130,5 +144,38 @@ vec3 interpolate(sampler2D previous, sampler2D current, sampler2D field, vec2 uv
         fade *= 1.0 - smoothstep(0.04, 0.20, pan - dominant);
         base += 0.475 * fade * bias * (b - a);
     }
-    return mix(mix(base, prediction, trust), 0.5 * (a + b), fadeAmount);
+
+    // Limit brightness beyond both endpoints. The squared mean over the
+    // second moment discounts sparse or conflicting motion. Keep a crossing
+    // even if it reveals the same background at both ends.
+    float coverage = dot(velocity, velocity) / max(0.001, secondMoment);
+    float confidence = smoothstep(0.45, 0.90, coverage);
+    // Include detail present in both inputs so a few noisy code values
+    // cannot punch holes in an otherwise consistent moving edge.
+    float change = smoothstep(0.001, 0.025, original + min(edgeA, edgeB));
+
+    // A moving highlight can pass between darker endpoints. A large dark
+    // patch needs corroboration from the camera motion as well.
+    vec3 result = mix(base, prediction, trust);
+    float shift = dot(result - center, weights);
+    vec2 direction = velocity / max(length(velocity), 0.001);
+    float followsPan = smoothstep(0.44, 0.60, dot(direction, scenePan)) * confidence;
+    // An edge with the same slope in both frames is poor evidence for a
+    // dark object passing through. Opposite slopes cancel in this test.
+    float sharedEdge = edgeA + edgeB - dot(fwidth(a - b), weights);
+    float reliable = max(step(0.0, shift),
+                         smoothstep(0.55, 1.2, total) * (1.0 - smoothstep(0.06, 0.15, sharedEdge)));
+    followsPan *= reliable;
+    float highlight = step(0.0, shift) * smoothstep(0.10, 0.50, pan - dominant);
+    float fit = 1.0 - smoothstep(0.02, 0.075, blockError / max(blockWeight, 0.001));
+    float allowance = 0.01 + 0.15 * confidence * max(agreement * longWeight / norm, max(followsPan, change));
+    allowance += 0.54 * fit * max(followsPan, change * (1.0 - longWeight / norm) * highlight);
+    float spread = 0.5 * abs(dot(a - b, weights));
+    float scale = min(1.0, (spread + allowance) / max(abs(shift), 0.001));
+    // Let well-matched local motion follow a coherent camera move even
+    // where the broader search picked up a foreground/background boundary.
+    float movement = smoothstep(0.09, 0.32, dot(direction, scenePan));
+    scale = mix(scale, 1.0, reliable * camera *
+                (movement * fit * smoothstep(0.0, 0.35, coverage) * (1.0 - longWeight / norm)));
+    return mix(center, result, scale * (1.0 - fadeAmount));
 }

@@ -196,12 +196,12 @@ internal fun PlayerTools(
                                 Hint("${enhancement.profile.chip.label} GPU  ·  ${enhancement.status}")
                                 Card {
                                     SuperSwitch(options.upscale, { enhancement.configure(options.copy(upscale = it, compare = false)) },
-                                        "空间超分", summary = "放大低清画面，保留边缘和纹理")
+                                        "空间超分", summary = "放大低清画面，原尺寸也增强细节")
                                     SuperSwitch(options.interpolate, { enhancement.configure(options.copy(interpolate = it)) },
                                         "运动补帧", summary = "实验性 · 24 / 25 / 30 帧视频补至两倍")
                                     if (options.upscale) SuperSwitch(options.compare,
                                         { enhancement.configure(options.copy(compare = it)) },
-                                        "同帧对比", summary = "放大时，左侧普通缩放，右侧超分")
+                                        "同帧对比", summary = "左侧普通显示，右侧增强细节")
                                 }
                                 if (options.enabled) {
                                     Hint("处理档位")

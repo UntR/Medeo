@@ -197,11 +197,13 @@ class VideoEnhancerTest {
             view.layoutParams = view.layoutParams.apply { width = 120; height = 72 }
             e.configure(EnhancementSettings(upscale = true))
         }
-        await("original") { e.status.contains("无需放大") }
+        await("original") { e.status.contains("缩小画面时暂停超分") }
+        main { e.bind(view, false, 160f / 120f) }
+        await("source resolution") { e.metrics.contains("160×96") && e.status.startsWith("空间超分") }
         main { e.bind(view, false, 2f) }
         await("zoomed output") { e.metrics.contains("240×144") }
         main { e.bind(view, false, 1f) }
-        await("unzoomed") { e.status.contains("无需放大") && e.metrics.isEmpty() }
+        await("unzoomed") { e.status.contains("缩小画面时暂停超分") && e.metrics.isEmpty() }
     }
 
     @Test fun pausedLevelChangesKeepTheSameVideoFrame() = withVideo {

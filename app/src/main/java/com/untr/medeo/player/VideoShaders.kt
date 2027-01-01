@@ -149,7 +149,7 @@ internal class VideoShaders(private val assets: AssetManager, private val plan: 
         private val detectCut = program(null, """
             uniform sampler2D uField;
             void main() {
-                float changed = 0.0;
+                float changed = 0.0, matchedArea = 0.0;
                 vec2 luma = vec2(0.0);
                 vec2 sums = vec2(0.0);
                 vec2 pan = vec2(0.0);
@@ -166,6 +166,7 @@ internal class VideoShaders(private val assets: AssetManager, private val plan: 
                     float clipped = smoothstep(44.0, 56.0, span);
                     pan += offset * (max(matched, clipped) / max(span, 16.0));
                     sums += costs.ab;
+                    matchedArea += smoothstep(0.012, 0.065, costs.a - costs.b);
                     changed += step(0.075, costs.b) * step(0.11, costs.a);
                 }
                 // A coherent pan can exceed the search radius. Require more
@@ -178,18 +179,26 @@ internal class VideoShaders(private val assets: AssetManager, private val plan: 
                 float shift = abs(luma.x) / max(luma.y, 2.5);
                 float fade = smoothstep(0.20, 0.85, shift) * smoothstep(0.30, 0.55, residual);
                 fade *= 1.0 - smoothstep(4.0, 16.0, length(pan));
-                color = vec4(step(threshold, changed), fade, 0.0, 1.0);
+                // A few repeating stripes can match well. Only relax the
+                // local clamp if motion explains much of the 12 x 8 grid.
+                float camera = smoothstep(40.0, 62.0, matchedArea);
+                camera *= 1.0 - smoothstep(0.20, 0.34, residual);
+                // Red stays below 0.5 except on cuts. BA store signed mean motion.
+                float scene = changed >= threshold ? 1.0 : 0.49 * camera;
+                color = vec4(scene, fade, 0.5 + pan / 192.0);
             }
         """).apply { setSamplerTexIdUniform("uField", field.texture, 2) }
         private val compensate = program("interpolate", """
             uniform sampler2D uField;
             uniform sampler2D uCut;
             void main() {
-                vec2 scene = texture(uCut, vec2(0.5)).rg;
+                vec4 scene = texture(uCut, vec2(0.5));
                 if (scene.r > 0.5) color = texture(uPrevious, uv);
                 else {
                     vec2 stepSize = 1.0 / vec2(textureSize(uSource, 0));
-                    color = vec4(interpolate(uPrevious, uSource, uField, uv, stepSize, scene.g), 1.0);
+                    vec2 pan = 2.0 * scene.ba - 1.0;
+                    color = vec4(interpolate(uPrevious, uSource, uField, uv, stepSize,
+                                             scene.g, pan, 2.0 * scene.r), 1.0);
                 }
             }
         """).apply {
@@ -213,6 +222,7 @@ internal class VideoShaders(private val assets: AssetManager, private val plan: 
 
     private fun program(name: String?, body: String): GlProgram {
         val library = name?.let { assets.open("enhancement/$it.glsl").bufferedReader().use { it.readText() } }
+        val sameSize = name == "upscale" && plan.width == width && plan.height == height
         return GlProgram(
             """#version 300 es
             in vec4 aPosition;
@@ -224,6 +234,7 @@ internal class VideoShaders(private val assets: AssetManager, private val plan: 
             """,
             """#version 300 es
             ${if (plan.quality) "#define QUALITY" else ""}
+            ${if (sameSize) "#define SAME_SIZE" else ""}
             precision highp float;
             precision highp int;
             in vec2 uv;

@@ -48,9 +48,21 @@ class EnhancementPolicyTest {
         assertFalse(motion.upscale)
         assertTrue(motion.interpolate)
         assertEquals(1920, motion.width)
-        assertNull(decide(options = both.copy(interpolate = false), input = hd))
+        assertNull(decide(options = both.copy(interpolate = false), input = hd, width = 1919))
+        assertNull(decide(options = both.copy(interpolate = false), input = hd, height = 1079))
         assertEquals(1080, decide(width = 2560, height = 1440)!!.height)
         assertEquals(1440, decide("SM8850", width = 2560, height = 1440)!!.height)
+    }
+
+    @Test fun sourceSizeRetainsDetailRestorationEvenAtTheEfficiencyLimit() {
+        val hd = VideoInput(1920, 1080, 25f)
+        for (options in listOf(both, both.copy(interpolate = false))) {
+            val native = decide(options = options, input = hd)!!
+            assertTrue(native.upscale)
+            assertEquals(options.interpolate, native.interpolate)
+            assertEquals(native, decide(options = options, input = hd, width = 2560, height = 1440))
+        }
+        assertFalse(decide(options = both.copy(upscale = false), input = hd)!!.upscale)
     }
 
     @Test fun onlyDoubleFilmAndTvCadencesWithoutDisablingIndependentUpscaling() {
